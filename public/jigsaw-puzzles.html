@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Animal Jigsaw Puzzles</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body { font-family: Arial; background: #f0f8ff; text-align: center; padding: 20px; }
+    h1 { color: #ff4500; font-size: 28px; margin-bottom: 15px; }
+    .tray, .board { display: flex; flex-wrap: wrap; justify-content: center; margin: 10px; }
+    .piece, .slot {
+      width: 100px; height: 100px; margin: 5px; border: 2px dashed #ccc;
+      background-size: cover; background-position: center;
+    }
+    .tray .piece { cursor: grab; border-style: solid; }
+    #reward { display: none; font-size: 24px; color: #008000; margin-top: 20px; }
+    button { margin-top: 20px; padding: 10px 20px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <h1>Drag the Pieces to Complete the Animal!</h1>
+  <select id="choose">
+    <option value="lion">Lion</option>
+    <option value="elephant">Elephant</option>
+    <option value="zebra">Zebra</option>
+    <option value="giraffe">Giraffe</option>
+    <option value="tiger">Tiger</option>
+  </select>
+  <div id="tray" class="tray"></div>
+  <div id="board" class="board"></div>
+  <div id="reward">🎉 You Did It! Great job! 🎉</div>
+  <button onclick="start()">Restart</button>
+
+  <script>
+    const puzzles = {
+      lion: ['lion1.png','lion2.png','lion3.png','lion4.png','lion5.png','lion6.png'],
+      elephant: ['ele1.png','ele2.png','ele3.png','ele4.png','ele5.png','ele6.png'],
+      zebra: ['zebra1.png','zebra2.png','zebra3.png','zebra4.png','zebra5.png','zebra6.png'],
+      giraffe: ['gira1.png','gira2.png','gira3.png','gira4.png','gira5.png','gira6.png'],
+      tiger: ['tig1.png','tig2.png','tig3.png','tig4.png','tig5.png','tig6.png']
+    };
+
+    function start() {
+      document.getElementById('tray').innerHTML = '';
+      document.getElementById('board').innerHTML = '';
+      document.getElementById('reward').style.display = 'none';
+      const name = document.getElementById('choose').value;
+      let pieces = puzzles[name].slice();
+      shuffle(pieces);
+      pieces.forEach(src => {
+        const div = document.createElement('div');
+        div.className = 'piece';
+        div.draggable = true;
+        div.style.backgroundImage = `url(${src})`;
+        div.dataset.src = src;
+        div.addEventListener('dragstart', dragStart);
+        document.getElementById('tray').appendChild(div);
+      });
+      puzzles[name].forEach((src, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        slot.dataset.src = src;
+        slot.addEventListener('dragover', dragOver);
+        slot.addEventListener('drop', drop);
+        document.getElementById('board').appendChild(slot);
+      });
+    }
+
+    function dragStart(e) { e.dataTransfer.setData('text', e.target.dataset.src); }
+    function dragOver(e) { e.preventDefault(); }
+    function drop(e) {
+      const src = e.dataTransfer.getData('text');
+      if (src === this.dataset.src) {
+        this.style.backgroundImage = `url(${src})`;
+        this.removeEventListener('dragover', dragOver);
+        this.removeEventListener('drop', drop);
+        const piece = document.querySelector(`.piece[data-src="${src}"]`);
+        piece.remove();
+        checkComplete();
+      }
+    }
+
+    function checkComplete() {
+      if (!document.querySelectorAll('.slot').length) return;
+      if (document.querySelectorAll('.board .slot').length === document.querySelectorAll('.board .slot[style]').length) {
+        document.getElementById('reward').style.display = 'block';
+      }
+    }
+
+    function shuffle(array) {
+      for (let i = array.length-1; i>0; i--) {
+        let j = Math.floor(Math.random()* (i+1));
+        [array[i],array[j]] = [array[j],array[i]];
+      }
+    }
+
+    window.onload = start;
+  </script>
+</body>
+</html>

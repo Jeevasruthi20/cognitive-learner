@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🧮 Learn to Count 1–10</title>
+  <style>
+    body {
+      font-family: "Comic Sans MS", cursive, sans-serif;
+      background-color: #fefbd8;
+      text-align: center;
+      padding: 20px;
+    }
+
+    header {
+      font-size: 32px;
+      margin-bottom: 20px;
+      color: #ff6f00;
+    }
+
+    .number-display {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+
+    .emoji-display {
+      font-size: 40px;
+      margin-bottom: 20px;
+      min-height: 50px;
+    }
+
+    button {
+      font-size: 20px;
+      background-color: #4caf50;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 10px;
+    }
+
+    button:hover {
+      background-color: #388e3c;
+    }
+
+    #restart {
+      background-color: #ff7043;
+    }
+
+    #restart:hover {
+      background-color: #e64a19;
+    }
+  </style>
+</head>
+<body>
+
+  <header>👶 Let's Count from 1 to 10!</header>
+
+  <div class="number-display" id="number-display">1</div>
+  <div class="emoji-display" id="emoji-display">🍎</div>
+
+  <button id="start-button">🔊 Start Counting</button>
+  <button id="restart" style="display:none;">🔁 Restart</button>
+
+  <script>
+    const numberDisplay = document.getElementById("number-display");
+    const emojiDisplay = document.getElementById("emoji-display");
+    const startButton = document.getElementById("start-button");
+    const restartButton = document.getElementById("restart");
+
+    const emoji = "🍎";
+    let current = 1;
+    let interval;
+
+    function speakNumber(n) {
+      if (!('speechSynthesis' in window)) {
+        alert("Speech not supported in your browser.");
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(`This is number ${n}`);
+      utterance.lang = "en-US";
+      utterance.rate = 0.8;
+      utterance.pitch = 1;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function showNumber(n) {
+      numberDisplay.textContent = n;
+      emojiDisplay.textContent = emoji.repeat(n);
+      speakNumber(n);
+    }
+
+    function startCounting() {
+      current = 1;
+      showNumber(current);
+      restartButton.style.display = "none";
+      startButton.disabled = true;
+
+      interval = setInterval(() => {
+        current++;
+        if (current > 10) {
+          clearInterval(interval);
+          restartButton.style.display = "inline-block";
+          startButton.disabled = false;
+          return;
+        }
+        showNumber(current);
+      }, 3000); // every 3 seconds
+    }
+
+    startButton.addEventListener("click", startCounting);
+    restartButton.addEventListener("click", () => {
+      window.speechSynthesis.cancel();
+      startCounting();
+    });
+  
+  function addGameToUser(gameName) {
+  const userId = localStorage.getItem('userId');
+  const token = localStorage.getItem('token');
+  if (!userId || !token) return;
+
+  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ gameName })
+  })
+  .then(res => res.json())
+  .then(data => console.log('Game added:', data))
+  .catch(err => console.error('Error saving game:', err));
+}
+addGameToUser("Attention Game");
+
+    // Start the game for the first time
+    startGame();
+  </script>
+  <script>
+    setTimeout(() => {
+  gameOver = true;
+  clearInterval(interval);
+  scoreBar.textContent = `Game Over! Final Score: ${score}`;
+
+  const msg = document.createElement('div');
+  msg.className = 'message';
+  msg.innerHTML = `
+    <div>Game Over! Final Score: ${score}</div>
+    <button id="play-again-btn">Play Again</button>
+  `;
+  gameContainer.appendChild(msg);
+
+  document.getElementById('play-again-btn').onclick = () => {
+    startGame();
+  };
+
+  // ✅ Only record the game after the game ends
+  addGameToUser("Attention Game");
+
+}, GAME_DURATION);
+
+  </script>
+</body>
+</html>

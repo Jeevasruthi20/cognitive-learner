@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎉 Fun Quiz for Kids 🎉</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(to right, #fddde6, #d1e7ff);
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #ff4081;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      max-width: 500px;
+      margin: 20px auto;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    }
+    button {
+      background-color: #6a5acd;
+      color: white;
+      padding: 12px 24px;
+      margin: 10px;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    button:hover {
+      transform: scale(1.05);
+      background-color: #7b68ee;
+    }
+    .option {
+      display: block;
+      background-color: #ffe4b5;
+      color: #333;
+      margin: 12px auto;
+      padding: 10px 15px;
+      width: 80%;
+      font-size: 18px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .option:hover {
+      background-color: #ffd580;
+    }
+    #question-box, #result-box {
+      display: none;
+    }
+    #emoji-feedback {
+      font-size: 40px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧠 Fun Quiz for Kids (Age 8) 🎉</h1>
+
+  <div id="start-box" class="box">
+    <p>Click below to begin the adventure!</p>
+    <button onclick="startQuiz()">🚀 Start Quiz</button>
+  </div>
+
+  <div id="question-box" class="box">
+    <p id="question-text"></p>
+    <div id="options"></div>
+  </div>
+
+  <div id="result-box" class="box">
+    <p id="emoji-feedback">🎊</p>
+    <p style="font-size: 22px;">You got <span id="score-text"></span> out of 5!</p>
+    <button onclick="restartQuiz()">🔁 Play Again</button>
+  </div>
+
+  <audio id="correct-sound" src="https://cdn.pixabay.com/audio/2022/10/04/audio_3916365dc3.mp3"></audio>
+  <audio id="wrong-sound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2c44e31d15.mp3"></audio>
+
+  <script>
+    const questions = [
+      {
+        text: "🌈 What color is the sky on a sunny day?",
+        options: ["Red", "Blue", "Green"],
+        correct: "Blue"
+      },
+      {
+        text: "🐱 Which animal says 'meow'?",
+        options: ["Dog", "Cat", "Cow"],
+        correct: "Cat"
+      },
+      {
+        text: "🔢 What number comes after 9?",
+        options: ["8", "10", "11"],
+        correct: "10"
+      },
+      {
+        text: "🍌 Which fruit is yellow and long?",
+        options: ["Apple", "Banana", "Grapes"],
+        correct: "Banana"
+      },
+      {
+        text: "🕷️ How many legs does a spider have?",
+        options: ["4", "6", "8"],
+        correct: "8"
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    function startQuiz() {
+      document.getElementById("start-box").style.display = "none";
+      document.getElementById("question-box").style.display = "block";
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = questions[current];
+      document.getElementById("question-text").textContent = `Q${current + 1}. ${q.text}`;
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+
+      q.options.forEach(option => {
+        const btn = document.createElement("button");
+        btn.textContent = option;
+        btn.className = "option";
+        btn.onclick = () => {
+          if (option === q.correct) {
+            score++;
+            playSound("correct");
+          } else {
+            playSound("wrong");
+          }
+          nextQuestion();
+        };
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function nextQuestion() {
+      current++;
+      if (current < questions.length) {
+        showQuestion();
+      } else {
+        endQuiz();
+      }
+    }
+
+    function endQuiz() {
+      document.getElementById("question-box").style.display = "none";
+      document.getElementById("result-box").style.display = "block";
+      document.getElementById("score-text").textContent = score;
+
+      const emoji = score === 5 ? "🏆" : score >= 3 ? "😊" : "👍";
+      document.getElementById("emoji-feedback").textContent = emoji;
+
+      saveGameToUser();
+    }
+
+    function restartQuiz() {
+      current = 0;
+      score = 0;
+      document.getElementById("result-box").style.display = "none";
+      startQuiz();
+    }
+
+    function playSound(type) {
+      const sound = document.getElementById(type + "-sound");
+      if (sound) sound.play();
+    }
+
+    function saveGameToUser() {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      if (!userId || !token) return;
+
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ gameName: "Fun Reasoning Game" })
+      })
+      .then(res => res.json())
+      .then(data => console.log("Game saved:", data))
+      .catch(err => console.error("Save error:", err));
+    }
+  </script>
+
+</body>
+</html>

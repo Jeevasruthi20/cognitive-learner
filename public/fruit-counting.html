@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🍎 Count the Fruits Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', sans-serif;
+      background: linear-gradient(to right, #fff0c1, #ffe0f0);
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #ff6347;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 500px;
+      margin: 20px auto;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .images {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .images img {
+      width: 80px;
+      margin: 10px;
+    }
+
+    .options button {
+      font-size: 20px;
+      padding: 10px 20px;
+      margin: 10px;
+      border-radius: 10px;
+      border: none;
+      background-color: #90ee90;
+      cursor: pointer;
+    }
+
+    .options button:hover {
+      background-color: #32cd32;
+    }
+
+    #reward {
+      display: none;
+      font-size: 24px;
+      color: #ff1493;
+      margin-top: 20px;
+    }
+
+    .score {
+      font-size: 20px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🍌 Count the Fruits!</h1>
+
+  <div class="box">
+    <div id="question-box">
+      <p id="question-text">How many 🍎 do you see?</p>
+      <div class="images" id="image-box"></div>
+      <div class="options" id="options-box"></div>
+    </div>
+
+    <div id="reward">
+      🏆 Great job! You scored <span id="final-score"></span> out of <span id="total-questions"></span>! 🎉
+    </div>
+
+    <div class="score" id="score-display">Score: 0</div>
+  </div>
+
+  <script>
+    const items = [
+      { emoji: "🍎", name: "apple" },
+      { emoji: "🍌", name: "banana" },
+      { emoji: "🍓", name: "strawberry" },
+      { emoji: "🐶", name: "dog" },
+      { emoji: "🦋", name: "butterfly" },
+      { emoji: "🍊", name: "orange" }
+    ];
+
+    let score = 0;
+    let currentQ = 0;
+    const totalQuestions = 5;
+
+    function speak(text) {
+      const msg = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(msg);
+    }
+
+    function getRandomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateQuestion() {
+      if (currentQ >= totalQuestions) {
+        document.getElementById("question-box").style.display = "none";
+        document.getElementById("reward").style.display = "block";
+        document.getElementById("final-score").textContent = score;
+        document.getElementById("total-questions").textContent = totalQuestions;
+        speak(`You got ${score} out of ${totalQuestions}. Well done!`);
+        return;
+      }
+
+      const item = items[Math.floor(Math.random() * items.length)];
+      const count = getRandomInt(2, 6);
+
+      document.getElementById("image-box").innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const img = document.createElement("span");
+        img.textContent = item.emoji;
+        img.style.fontSize = "40px";
+        img.style.margin = "5px";
+        document.getElementById("image-box").appendChild(img);
+      }
+
+      document.getElementById("question-text").textContent = `How many ${item.name}s do you see?`;
+
+      const correctAnswer = count;
+      const options = new Set([correctAnswer]);
+
+      while (options.size < 3) {
+        options.add(getRandomInt(1, 9));
+      }
+
+      const optionsArr = Array.from(options).sort(() => Math.random() - 0.5);
+      const optionsBox = document.getElementById("options-box");
+      optionsBox.innerHTML = "";
+
+      optionsArr.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (opt === correctAnswer) {
+            score++;
+            speak("Good job!");
+          } else {
+            speak("Try again next time.");
+          }
+          currentQ++;
+          document.getElementById("score-display").textContent = `Score: ${score}`;
+          generateQuestion();
+        };
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    // Start game on load
+    generateQuestion();
+  </script>
+
+</body>
+</html>

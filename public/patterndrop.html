@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎨 Pattern Matching Game</title>
+  <style>
+    body {
+      font-family: "Comic Sans MS", cursive, sans-serif;
+      background: linear-gradient(to bottom right, #ffecd2, #fcb69f);
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #d63031;
+      font-size: 32px;
+      margin-bottom: 20px;
+    }
+
+    .game-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 20px;
+    }
+
+    .pattern-card,
+    .object-card {
+      width: 100px;
+      height: 100px;
+      background-color: #74b9ff;
+      border: 4px solid #0984e3;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      cursor: grab;
+      box-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+      transition: background-color 0.3s, transform 0.15s;
+      user-select: none;
+    }
+
+    .pattern-card {
+      background-color: #ffeaa7;
+      border: 4px dashed #fdcb6e;
+    }
+
+    .message {
+      margin-top: 25px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #2d3436;
+      min-height: 26px;
+    }
+
+    .matched {
+      background-color: #55efc4 !important;
+      cursor: default;
+      border-style: solid;
+      border-color: #00b894 !important;
+    }
+
+    /* Wrong highlight and shake */
+    .wrong {
+      background-color: #ff7675 !important;
+      border-color: #e17055 !important;
+      animation: shake 0.6s;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+      100% { transform: translateX(0); }
+    }
+
+    .object-card.wrong {
+      transform: translateY(-6px);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎨 Match the Shapes!</h1>
+
+  <div class="game-container" aria-label="Pattern matching area">
+    <!-- Pattern cards -->
+    <div class="pattern-card" data-pattern="circle" aria-dropeffect="move" role="button">⚪</div>
+    <div class="pattern-card" data-pattern="square" aria-dropeffect="move" role="button">🟥</div>
+    <div class="pattern-card" data-pattern="triangle" aria-dropeffect="move" role="button">🔺</div>
+
+    <!-- Object cards -->
+    <div class="object-card" data-pattern="square" draggable="true" role="listitem">🟥</div>
+    <div class="object-card" data-pattern="circle" draggable="true" role="listitem">⚪</div>
+    <div class="object-card" data-pattern="triangle" draggable="true" role="listitem">🔺</div>
+  </div>
+
+  <p class="message" id="msg">👉 Drag the colorful shapes onto the matching patterns!</p>
+
+  <script>
+    const defaultMessage = "👉 Drag the colorful shapes onto the matching patterns!";
+    // Save game to backend when completed
+    function addGameToUser(gameName) {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      if (!userId || !token) return;
+
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ gameName })
+      })
+        .then(res => res.json())
+        .then(data => console.log('Game added:', data))
+        .catch(err => console.error('Error saving game:', err));
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const patternCards = document.querySelectorAll(".pattern-card");
+      const objectCards = document.querySelectorAll(".object-card");
+      const message = document.getElementById("msg");
+      let draggedObject = null;
+
+      objectCards.forEach(card => {
+        card.addEventListener("dragstart", function () {
+          draggedObject = this;
+          // subtle visual feedback when dragging
+          setTimeout(() => this.style.opacity = '0.85', 0);
+        });
+
+        card.addEventListener("dragend", function () {
+          draggedObject = null;
+          // reset any inline style set during drag
+          this.style.opacity = '';
+        });
+      });
+
+      patternCards.forEach(card => {
+        card.addEventListener("dragover", function (e) {
+          e.preventDefault(); // allow drop
+        });
+
+        card.addEventListener("drop", function () {
+          // ignore drops on already matched patterns
+          if (card.classList.contains('matched')) return;
+
+          if (!draggedObject) return;
+
+          const objectPattern = draggedObject.getAttribute("data-pattern");
+          const targetPattern = card.getAttribute("data-pattern");
+
+          if (objectPattern === targetPattern) {
+            // correct match
+            card.classList.add("matched");
+            draggedObject.style.display = "none"; // hide matched object
+            card.setAttribute("draggable", "false");
+            message.textContent = "✅ Nice! That's a match!";
+            // small delay before restoring default message (but keep it friendly)
+            setTimeout(() => message.textContent = defaultMessage, 1000);
+            checkGameComplete();
+          } else {
+            // wrong match -> show feedback
+            card.classList.add("wrong");
+            draggedObject.classList.add("wrong");
+            // vibrate if supported
+            if (navigator.vibrate) navigator.vibrate(100);
+            message.textContent = "❌ Wrong — try again!";
+            // remove wrong classes and restore message after a short delay
+            setTimeout(() => {
+              card.classList.remove("wrong");
+              draggedObject.classList.remove("wrong");
+              message.textContent = defaultMessage;
+            }, 900);
+          }
+        });
+
+        // Optional: provide keyboard accessibility (drop via Enter)
+        card.addEventListener("keydown", function (e) {
+          if (e.key === 'Enter' && draggedObject) {
+            card.dispatchEvent(new Event('drop'));
+          }
+        });
+      });
+
+      function checkGameComplete() {
+        const remaining = document.querySelectorAll(".object-card:not([style*='display: none'])");
+        if (remaining.length === 0) {
+          message.textContent = "🎉 Great job! You matched all the shapes!";
+          // Save to backend once completed
+          addGameToUser("Pattern Matching Game");
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>

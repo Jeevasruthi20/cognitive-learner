@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Speech Test</title>
+</head>
+<body>
+  <button onclick="speakNow()">Click Me to Speak</button>
+
+  <script>
+    function speakNow() {
+      if (!('speechSynthesis' in window)) {
+        alert("Your browser doesn't support speech synthesis.");
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance("Hello! This is a speech test.");
+      speechSynthesis.speak(utterance);
+    }
+  </script>
+</body>
+</html>

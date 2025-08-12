@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Visual Recognition Quiz 🎯</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      text-align: center;
+      background: linear-gradient(to right, #ffecd2, #fcb69f);
+      padding: 20px;
+    }
+    h1 {
+      color: #ff3c78;
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+    .quiz-container {
+      background-color: #fff3f3;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      max-width: 400px;
+      margin: auto;
+    }
+    .question p {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .question img {
+      max-width: 200px;
+      height: auto;
+      border: 4px solid #ffd700;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .option {
+      width: 180px;
+      height: 50px;
+      background-color: #61dafb;
+      color: #000;
+      text-align: center;
+      line-height: 50px;
+      margin: 8px 0;
+      cursor: pointer;
+      border-radius: 12px;
+      font-size: 18px;
+      transition: transform 0.2s ease;
+    }
+    .option:hover {
+      background-color: #21a1f1;
+    }
+    .message {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 18px;
+      color: #333;
+    }
+    .button {
+      background-color: #ff3c78;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin-top: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .button:hover {
+      background-color: #e10050;
+    }
+    .shake {
+      animation: shake 0.4s;
+    }
+    @keyframes shake {
+      0% { transform: translateX(0px); }
+      25% { transform: translateX(-10px); }
+      50% { transform: translateX(10px); }
+      75% { transform: translateX(-10px); }
+      100% { transform: translateX(0px); }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎉 Visual Recognition Quiz 🎉</h1>
+<div class="quiz-container" id="quiz-container">
+  <div class="question">
+    <p>What is this expressing?</p>
+    <img src="" alt="To recognize">
+  </div>
+  <div class="options">
+    <div class="option">Option 1</div>
+    <div class="option">Option 2</div>
+    <div class="option">Option 3</div>
+    <div class="option">Option 4</div>
+  </div>
+  <button class="button" id="next-button">Next</button>
+  <button class="button" id="restart-button" style="display: none;">Restart Quiz</button>
+  <p class="message"></p>
+</div>
+
+<!-- Confetti library -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const options = document.querySelectorAll(".option");
+  const questionText = document.querySelector(".question p");
+  const imageElement = document.querySelector(".question img");
+  const message = document.querySelector(".message");
+  const nextButton = document.getElementById("next-button");
+  const restartButton = document.getElementById("restart-button");
+  const container = document.getElementById("quiz-container");
+
+  const questions = [
+    {
+      image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg",
+      correctAnswer: "Cat",
+      options: ["Cat", "Dog", "Elephant", "Tiger"]
+    },
+    {
+      image: "https://upload.wikimedia.org/wikipedia/commons/3/37/African_Bush_Elephant.jpg",
+      correctAnswer: "Elephant",
+      options: ["Lion", "Elephant", "Giraffe", "Cow"]
+    },
+    {
+      image: "https://img.freepik.com/free-photo/white-bicycle-standing-park-morning-fitness-loneliness_1153-6768.jpg",
+      correctAnswer: "Bicycle",
+      options: ["Helicopter", "Car", "Bicycle", "Bike"]
+    },
+    {
+      image: "https://greatergood.berkeley.edu/images/EIQuiz/q2_question_image.jpg",
+      correctAnswer: "Happiness",
+      options: ["Sadness", "Happiness", "Disgust", "Pain"]
+    },
+    {
+      image: "https://greatergood.berkeley.edu/images/EIQuiz/q3_question_image.jpg",
+      correctAnswer: "Anger",
+      options: ["Sadness", "Happiness", "Politeness", "Anger"]
+    }
+  ];
+
+  let currentIndex = 0;
+  let score = 0;
+  let selected = null;
+
+  function loadQuestion(index) {
+    const q = questions[index];
+    questionText.textContent = "What is this expressing?";
+    imageElement.src = q.image;
+    q.options.forEach((text, i) => {
+      options[i].textContent = text;
+      options[i].style.backgroundColor = "#61dafb";
+      options[i].style.display = "block";
+    });
+  }
+
+  options.forEach(option => {
+    option.addEventListener("click", function () {
+      selected = this.textContent;
+      options.forEach(o => o.style.backgroundColor = "#61dafb");
+      this.style.backgroundColor = "#21a1f1";
+    });
+  });
+
+  nextButton.addEventListener("click", () => {
+    if (!selected) {
+      message.textContent = "Please select an answer before continuing!";
+      return;
+    }
+
+    const correct = questions[currentIndex].correctAnswer;
+
+    if (selected === correct) {
+      confetti({ particleCount: 150, spread: 80 });
+      message.textContent = "🎉 Correct!";
+      score++;
+    } else {
+      container.classList.add("shake");
+      message.textContent = "❌ Oops! Try the next one.";
+      setTimeout(() => container.classList.remove("shake"), 400);
+    }
+
+    selected = null;
+    currentIndex++;
+
+    if (currentIndex < questions.length) {
+      setTimeout(() => {
+        message.textContent = "";
+        loadQuestion(currentIndex);
+      }, 700);
+    } else {
+      questionText.textContent = "Quiz Complete!";
+      imageElement.src = "https://img.freepik.com/premium-vector/congratulations-lettering-message-vector-greeting_7233-463.jpg";
+      options.forEach(opt => opt.style.display = "none");
+      nextButton.style.display = "none";
+      restartButton.style.display = "inline-block";
+      message.textContent = `🎯 Your Score: ${score} / ${questions.length}`;
+    }
+  });
+
+  restartButton.addEventListener("click", () => {
+    currentIndex = 0;
+    score = 0;
+    selected = null;
+    nextButton.style.display = "inline-block";
+    restartButton.style.display = "none";
+    message.textContent = "";
+    options.forEach(opt => opt.style.display = "block");
+    loadQuestion(currentIndex);
+  });
+
+  loadQuestion(currentIndex);
+});
+
+function addGameToUser(gameName) {
+  const userId = localStorage.getItem('userId');
+  const token = localStorage.getItem('token');
+  if (!userId || !token) return;
+
+  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ gameName })
+  })
+  .then(res => res.json())
+  .then(data => console.log('Game added:', data))
+  .catch(err => console.error('Error saving game:', err));
+}
+addGameToUser("Attention Game");
+
+    // Start the game for the first time
+    startGame();
+ </script>
+  <script>
+    setTimeout(() => {
+  gameOver = true;
+  clearInterval(interval);
+  scoreBar.textContent = `Game Over! Final Score: ${score}`;
+
+  const msg = document.createElement('div');
+  msg.className = 'message';
+  msg.innerHTML = `
+    <div>Game Over! Final Score: ${score}</div>
+    <button id="play-again-btn">Play Again</button>
+  `;
+  gameContainer.appendChild(msg);
+
+  document.getElementById('play-again-btn').onclick = () => {
+    startGame();
+  };
+
+  // ✅ Only record the game after the game ends
+  addGameToUser("Attention Game");
+
+}, GAME_DURATION);
+
+  </script>
+
+</body>
+</html>

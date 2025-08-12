@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🧒 Body Parts Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', sans-serif;
+      background: linear-gradient(to right, #ffe0f0, #d0f0ff);
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #ff1493;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      max-width: 500px;
+      margin: 20px auto;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    button.option {
+      background-color: #87cefa;
+      color: #333;
+      padding: 15px 25px;
+      margin: 10px;
+      border: none;
+      border-radius: 12px;
+      font-size: 20px;
+      cursor: pointer;
+      display: block;
+      width: 80%;
+      margin: 12px auto;
+      transition: transform 0.2s;
+    }
+
+    button.option:hover {
+      background-color: #00bfff;
+      transform: scale(1.05);
+    }
+
+    #result-box {
+      display: none;
+    }
+
+    #question-text {
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧒 Let's Learn Body Parts!</h1>
+
+  <!-- Game container -->
+  <div id="game-box" class="box">
+    <div id="question-text"></div>
+    <div id="options"></div>
+  </div>
+
+  <!-- Result container -->
+  <div id="result-box" class="box">
+    <h2>🎉 Well Done!</h2>
+    <p>You finished all questions!</p>
+    <p>Your Score: <span id="score-text"></span> / <span id="total-text"></span></p>
+    <button onclick="restartGame()">🔁 Play Again</button>
+  </div>
+
+  <script>
+    // Game questions for 5-year-olds
+    const questions = [
+      { question: "👃 What is this?", options: ["Nose", "Ear", "Hand"], answer: "Nose" },
+      { question: "👂 What is this", options: ["Leg", "Ear", "Toe"], answer: "Ear" },
+      { question: "👁️ What is this?", options: ["Eye", "Mouth", "Stomach"], answer: "Eye" },
+      { question: "👋 What is this?", options: ["Foot", "Hand", "Eye"], answer: "Hand" },
+      { question: "👄 What is this?", options: ["Mouth", "Hair", "Nose"], answer: "Mouth" },
+      { question: "👣 What is this?", options: ["Eyes", "Feet", "Ears"], answer: "Feet" },
+      { question: "🧠 What is this?", options: ["Brain", "Neck", "Arm"], answer: "Brain" }
+    ];
+
+    let current = 0;
+    let score = 0;
+
+    // 🔊 Speak the text using browser's voice
+    function speak(text) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(utterance);
+    }
+
+    // 🚀 Show a new question
+    function showQuestion() {
+      const q = questions[current];
+      document.getElementById("question-text").textContent = `Q${current + 1}: ${q.question}`;
+      speak(q.question);
+
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+
+      q.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (opt === q.answer) {
+            score++;
+            speak("Great job!");
+          } else {
+            speak("Oops! Try again next time.");
+          }
+          nextQuestion();
+        };
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    // ➡️ Move to next question or show result
+    function nextQuestion() {
+      current++;
+      if (current < questions.length) {
+        showQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    // 🎉 Display final score
+    function showResult() {
+      document.getElementById("game-box").style.display = "none";
+      document.getElementById("result-box").style.display = "block";
+      document.getElementById("score-text").textContent = score;
+      document.getElementById("total-text").textContent = questions.length;
+      speak(`You got ${score} out of ${questions.length}. Well done!`);
+      saveGameToUser();
+    }
+
+    // 🔁 Restart the quiz
+    function restartGame() {
+      current = 0;
+      score = 0;
+      document.getElementById("result-box").style.display = "none";
+      document.getElementById("game-box").style.display = "block";
+      showQuestion();
+    }
+
+    // 💾 Save game to backend (MongoDB via Express API)
+    function saveGameToUser() {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      if (!userId || !token) return;
+
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ gameName: "Body Parts Game" })
+      })
+      .then(res => res.json())
+      .then(data => console.log("✅ Game saved:", data))
+      .catch(err => console.error("❌ Save error:", err));
+    }
+
+    // 🔄 Start game on page load
+    window.onload = showQuestion;
+  </script>
+
+</body>
+</html>

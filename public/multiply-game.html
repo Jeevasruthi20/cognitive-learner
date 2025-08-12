@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>✖️ Multiplication Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive;
+      background: linear-gradient(to right, #fceabb, #f8b500);
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #4CAF50;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      max-width: 600px;
+      margin: 20px auto;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    #question {
+      font-size: 28px;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .option {
+      background-color: #ffcc00;
+      color: #333;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 24px;
+      margin: 10px;
+      cursor: pointer;
+      width: 150px;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    .option:hover {
+      background-color: #ffa500;
+      transform: scale(1.05);
+    }
+
+    #result {
+      display: none;
+      font-size: 24px;
+      margin-top: 20px;
+    }
+
+    #reward {
+      display: none;
+      font-size: 28px;
+      color: #ff1493;
+      margin-top: 30px;
+    }
+
+    button {
+      background-color: #4CAF50;
+      color: white;
+      font-size: 20px;
+      padding: 10px 20px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>✖️ Fun Multiplication Game</h1>
+
+  <div class="box" id="game-box">
+    <div id="question">Loading...</div>
+    <div id="options"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <div id="reward">
+    🎉 Great job! You finished the game! <br>
+    ⭐⭐⭐ <br>
+    <button onclick="restartGame()">🔁 Play Again</button>
+  </div>
+
+  <script>
+    const totalQuestions = 5;
+    let currentQuestion = 0;
+    let score = 0;
+
+    function getRandomInt(max) {
+      return Math.floor(Math.random() * max) + 1;
+    }
+
+    function generateQuestion() {
+      const a = getRandomInt(9);
+      const b = getRandomInt(9);
+      const correct = a * b;
+
+      let options = new Set([correct]);
+      while (options.size < 3) {
+        options.add(getRandomInt(81));
+      }
+
+      const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+
+      document.getElementById("question").textContent = `❓ What is ${a} × ${b} ?`;
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+
+      shuffled.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (opt === correct) {
+            score++;
+            speak("Yay! That’s right!");
+          } else {
+            speak("Oops! That’s not right.");
+          }
+          currentQuestion++;
+          if (currentQuestion < totalQuestions) {
+            generateQuestion();
+          } else {
+            showResult();
+          }
+        };
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function showResult() {
+      document.getElementById("game-box").style.display = "none";
+      const resultText = `You got ${score} out of ${totalQuestions} correct!`;
+      document.getElementById("result").textContent = resultText;
+      document.getElementById("result").style.display = "block";
+      document.getElementById("reward").style.display = "block";
+      speak(resultText + " Great work!");
+      saveGameToUser(); // Optional if using backend
+    }
+
+    function restartGame() {
+      currentQuestion = 0;
+      score = 0;
+      document.getElementById("game-box").style.display = "block";
+      document.getElementById("result").style.display = "none";
+      document.getElementById("reward").style.display = "none";
+      generateQuestion();
+    }
+
+    function speak(text) {
+      const msg = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(msg);
+    }
+
+    // Optional: Save to backend
+    function saveGameToUser() {
+      const userId = localStorage.getItem("userId");
+      const token = localStorage.getItem("token");
+      if (!userId || !token) return;
+
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ gameName: "Multiplication Game" })
+      })
+      .then(res => res.json())
+      .then(data => console.log("Game saved:", data))
+      .catch(err => console.error("Error saving game:", err));
+    }
+
+    // Start game on page load
+    window.onload = generateQuestion;
+  </script>
+
+</body>
+</html>

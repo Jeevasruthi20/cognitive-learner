@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title🎨 Guess the Color</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', sans-serif;
+      background: linear-gradient(to right, #ffe4e1, #e0ffff);
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #ff1493;
+      font-size: 32px;
+    }
+
+    .game-box {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      max-width: 500px;
+      margin: 20px auto;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .color-box {
+      width: 150px;
+      height: 150px;
+      margin: 15px auto;
+      border: 4px solid #999;
+      border-radius: 15px;
+    }
+
+    input {
+      font-size: 20px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      width: 60%;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin-top: 10px;
+      font-size: 18px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #reward {
+      display: none;
+      font-size: 24px;
+      color: #ff1493;
+    }
+
+    #score {
+      margin-top: 15px;
+      font-size: 20px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎨 Guess the Color</h1>
+
+  <div class="game-box">
+    <div class="color-box" id="color-display"></div>
+    <p>Type the color name:</p>
+    <input type="text" id="user-input" placeholder="Type here..." />
+    <br>
+    <button onclick="checkAnswer()">Submit</button>
+    <p id="score">Score: 0</p>
+    <p id="reward">🏅 Well done! You guessed all the colors!</p>
+  </div>
+
+  <script>
+    const colors = [
+      { name: "red", code: "#ff0000" },
+      { name: "blue", code: "#0000ff" },
+      { name: "green", code: "#00ff00" },
+      { name: "yellow", code: "#ffff00" },
+      { name: "purple", code: "#800080" },
+      { name: "orange", code: "#ffa500" },
+      { name: "pink", code: "#ffc0cb" },
+      { name: "brown", code: "#8b4513" }
+    ];
+
+    let score = 0;
+    let currentIndex = 0;
+    let rounds = 5;
+    let selectedColors = [];
+
+    function speak(text) {
+      const msg = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(msg);
+    }
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function loadNextColor() {
+      if (currentIndex >= rounds) {
+        document.getElementById("reward").style.display = "block";
+        speak("You did amazing!");
+        return;
+      }
+
+      const color = selectedColors[currentIndex];
+      const display = document.getElementById("color-display");
+      display.style.backgroundColor = color.code;
+      document.getElementById("user-input").value = "";
+    }
+
+    function checkAnswer() {
+      const userText = document.getElementById("user-input").value.toLowerCase().trim();
+      const correct = selectedColors[currentIndex].name.toLowerCase();
+
+      if (userText === correct) {
+        score++;
+        speak("Good job!");
+      } else {
+        speak("Oops! Try again!");
+      }
+
+      currentIndex++;
+      document.getElementById("score").textContent = `Score: ${score}`;
+      loadNextColor();
+    }
+
+    function startGame() {
+      selectedColors = shuffle(colors).slice(0, rounds);
+      score = 0;
+      currentIndex = 0;
+      document.getElementById("reward").style.display = "none";
+      document.getElementById("score").textContent = "Score: 0";
+      loadNextColor();
+    }
+
+    // Start game on load
+    startGame();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Math Brain Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Roboto', sans-serif;
+    let maxQuestions = 10;
+    let currentProblem = {};
+    submitButton.addEventListener("click", checkAnswer);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      currentProblem = { num1, num2 };
+    }
+
+    .container {
+      background-color: #222;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      padding: 20px;
+      max-width: 400px;
+    }
+
+    .header h1 {
+      color: #e74c3c;
+      font-size: 36px;
+      margin-bottom: 5px;
+    }
+
+      if (isNaN(userAnswerElement.value) || userAnswerElement.value === "") {
+        resultElement.textContent = "⚠️ Please enter a number.";
+        return;
+      }
+    .header p {
+      font-size: 18px;
+    }
+
+    .main {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      totalQuestions++;
+      if (totalQuestions === maxQuestions) {
+        gameOver();
+      } else {
+        const newProblem = generateProblem();
+        problemElement.textContent = "Solve: " + newProblem;
+      }
+
+    .ai-display {
+      width: 150px;
+      height: 150px;
+      background: linear-gradient(to bottom, #3498db, #2980b9);
+      border-radius: 50%;
+      display: flex;
+      document.getElementById("reset-button").style.display = "inline-block";
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      margin-right: 20px;
+    }
+
+    .ai-eye {
+      width: 30px;
+      height: 30px;
+      background-color: #fff;
+      border-radius: 50%;
+      margin: 5px;
+      animation: blink 2s infinite;
+    }
+
+    .ai-brain {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(to bottom, #e74c3c, #c0392b);
+      border-radius: 50%;
+    // Add reset button event
+    window.addEventListener("DOMContentLoaded", function() {
+      document.getElementById("reset-button").addEventListener("click", resetGame);
+    });
+      margin-top: 10px;
+      animation: rotate 4s infinite linear;
+    }
+
+    <button id="submit-button">Submit</button>
+    <button id="reset-button" style="display:none;margin-left:10px;">Play Again</button>
+      0%, 100% { background-color: #fff; }
+      50% { background-color: transparent; }
+    }
+
+    @keyframes rotate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    input[type="number"] {
+      padding: 10px;
+      font-size: 16px;
+      width: 120px;
+      margin-right: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #result {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 20px;
+    }
+
+    #time-left {
+      margin-top: 10px;
+      font-size: 18px;
+      color: #3498db;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Math Brain Game</h1>
+      <p>Solve as many as you can!</p>
+    </div>
+    
+    <div class="main">
+      <div class="ai-display">
+        <div class="ai-eye"></div>
+        <div class="ai-eye"></div>
+        <div class="ai-brain"></div>
+      </div>
+      <div class="ai-info">
+        <h2>Challenge</h2>
+        <p id="problem">Solve: 3 + 5</p>
+        <input type="number" id="user-answer" placeholder="Your Answer" />
+        <button id="submit-button">Submit</button>
+        <p id="result"></p>
+        <p id="time-left">Time Left: <span id="timer">30</span> seconds</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const problemElement = document.getElementById("problem");
+    const userAnswerElement = document.getElementById("user-answer");
+    const submitButton = document.getElementById("submit-button");
+    const resultElement = document.getElementById("result");
+    const timerElement = document.getElementById("timer");
+
+    let timer;
+    let timeLeft = 30;
+    let score = 0;
+    let totalQuestions = 0;
+
+    submitButton.addEventListener("click", checkAnswer);
+
+    function generateProblem() {
+      const num1 = Math.floor(Math.random() * 10);
+      const num2 = Math.floor(Math.random() * 10);
+      totalQuestions++;
+      return `${num1} + ${num2}`;
+    }
+
+    function startTimer() {
+      timer = setInterval(() => {
+        timeLeft--;
+        timerElement.textContent = timeLeft;
+        if (timeLeft === 0) {
+          clearInterval(timer);
+          gameOver();
+        }
+      }, 1000);
+    }
+
+    function checkAnswer() {
+      const problemText = problemElement.textContent;
+      const [num1, , num2] = problemText.split(" ");
+      const correctAnswer = parseInt(num1) + parseInt(num2);
+      const userAnswer = parseInt(userAnswerElement.value);
+
+      if (userAnswer === correctAnswer) {
+        score++;
+        resultElement.textContent = "✅ Correct!";
+      } else {
+        resultElement.textContent = "❌ Oops! Try again.";
+      }
+
+      userAnswerElement.value = "";
+      const newProblem = generateProblem();
+      problemElement.textContent = "Solve: " + newProblem;
+
+      if (totalQuestions === 10) {
+        gameOver();
+      }
+    }
+
+    function gameOver() {
+      submitButton.disabled = true;
+      userAnswerElement.disabled = true;
+      resultElement.textContent = `⏰ Game Over! Your Score: ${score}/${totalQuestions}`;
+    }
+
+    problemElement.textContent = "Solve: " + generateProblem();
+    startTimer();
+    function addGameToUser(gameName) {
+  const userId = localStorage.getItem('userId');
+  const token = localStorage.getItem('token');
+  if (!userId || !token) return;
+
+  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify({ gameName })
+  })
+  .then(res => res.json())
+  .then(data => console.log('Game added:', data))
+  .catch(err => console.error('Error saving game:', err));
+}
+addGameToUser("Attention Game");
+
+    // Start the game for the first time
+    startGame();
+  </script>
+  <script>
+    setTimeout(() => {
+  gameOver = true;
+  clearInterval(interval);
+  scoreBar.textContent = `Game Over! Final Score: ${score}`;
+
+  const msg = document.createElement('div');
+  msg.className = 'message';
+  msg.innerHTML = `
+    <div>Game Over! Final Score: ${score}</div>
+    <button id="play-again-btn">Play Again</button>
+  `;
+  gameContainer.appendChild(msg);
+
+  document.getElementById('play-again-btn').onclick = () => {
+    startGame();
+  };
+
+  // ✅ Only record the game after the game ends
+  addGameToUser("Attention Game");
+
+}, GAME_DURATION);
+
+  </script>
+</body>
+</html>
