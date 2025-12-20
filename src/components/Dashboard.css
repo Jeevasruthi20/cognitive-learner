@@ -1,0 +1,125 @@
+/* Dashboard styles */
+.dashboard-container {
+  max-width: 1000px;
+  margin: 24px auto;
+  padding: 24px;
+}
+
+.dashboard-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f6f9ff 100%);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dashboard-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.dashboard-title {
+  margin: 0;
+  font-size: 24px;
+}
+
+.refresh-button {
+  padding: 10px 16px;
+  background-color: #4f46e5;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.logout-button {
+  padding: 10px 16px;
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.logout-button:hover {
+  background-color: #b91c1c;
+}
+
+.user-meta {
+  color: #4b5563;
+  margin: 0 0 12px 0;
+}
+
+.empty-state {
+  padding: 20px;
+  background-color: #f5f7ff;
+  border-radius: 12px;
+  text-align: center;
+  margin: 16px 0;
+  border: 1px dashed #c7d2fe;
+}
+
+.games-list {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 12px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid #eef2ff;
+}
+
+.game-item {
+  margin-bottom: 10px;
+  font-size: 16px;
+  padding: 10px 12px;
+  background-color: #f9fafb;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  display: flex;
+  align-items: center;
+}
+
+.game-item .label {
+  margin-right: 10px;
+}
+
+.latest-badge {
+  margin-left: auto;
+  font-size: 12px;
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.hints {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #f0fdf4;
+  border-radius: 10px;
+  border: 1px solid #bbf7d0;
+}
+
+.error-box {
+  color: #b91c1c;
+  margin-top: 12px;
+  padding: 12px;
+  background-color: #fef2f2;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+}
+

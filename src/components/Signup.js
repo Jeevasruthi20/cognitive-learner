@@ -34,7 +34,8 @@ const Signup = () => {
       // ✅ Store token and userId (if returned)
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('userId', res.data.userId);
-      window.location.href = 'HomePage.js'; // Redirect to homepage after signup
+      // Reset session start on signup
+      localStorage.setItem('sessionStartMs', String(Date.now()));
       if (res.data.user) {
         localStorage.setItem('user', JSON.stringify(res.data.user));
       }

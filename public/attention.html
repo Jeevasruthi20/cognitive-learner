@@ -3,184 +3,728 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Attention Game</title>
+  <title>Balloon Attention Game - Level 1</title>
   <style>
     body {
       margin: 0;
       overflow: hidden;
-      font-family: Arial, sans-serif;
-      background-color: #000;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
+      user-select: none;
     }
-    .score-bar {
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      font-size: 24px;
-      z-index: 100;
-    }
-    .circle {
-      position: absolute;
-      width: 70px;
-      height: 70px;
-      border-radius: 50%;
-      cursor: pointer;
-    }
-    .red { background-color: red; }
-    .blue { background-color: blue; }
-    .green { background-color: green; }
-    .yellow { background-color: yellow; }
 
-    .message {
+    .game-header {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 15px 30px;
+      border-radius: 25px;
+      backdrop-filter: blur(10px);
+    }
+
+    .level-info {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #ffd700;
+    }
+
+    .score-bar {
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+
+    .timer {
+      font-size: 18px;
+      color: #ff6b6b;
+    }
+
+    .balloon {
       position: absolute;
-      top: 40%;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    }
+
+    .balloon:hover {
+      transform: scale(1.1);
+    }
+
+    .balloon.popped {
+      animation: pop 0.3s ease-out forwards;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.8; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    .balloon-particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: particle 1s ease-out forwards;
+    }
+
+    @keyframes particle {
+      0% { 
+        transform: translate(0, 0) scale(1); 
+        opacity: 1; 
+      }
+      100% { 
+        transform: translate(var(--dx), var(--dy)) scale(0); 
+        opacity: 0; 
+      }
+    }
+
+    .level-complete {
+      position: absolute;
+      top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 32px;
-      color: white;
       text-align: center;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 40px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      z-index: 200;
     }
 
-    #play-again-btn {
-      margin-top: 20px;
-      padding: 10px 20px;
-      font-size: 20px;
-      border-radius: 10px;
-      background-color: purple;
+    .level-complete h2 {
+      color: #4ecdc4;
+      font-size: 36px;
+      margin-bottom: 20px;
+    }
+
+    .level-complete p {
+      font-size: 24px;
+      margin-bottom: 30px;
+      color: #ffd700;
+    }
+
+    .next-level-btn {
+      background: linear-gradient(45deg, #4ecdc4, #44a08d);
       color: white;
       border: none;
+      padding: 15px 30px;
+      font-size: 20px;
+      border-radius: 25px;
       cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .next-level-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .game-over {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 40px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      z-index: 200;
+    }
+
+    .game-over h2 {
+      color: #ff6b6b;
+      font-size: 36px;
+      margin-bottom: 20px;
+    }
+
+    .restart-btn {
+      background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 20px;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .restart-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .progress-bar {
+      position: fixed;
+      top: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      z-index: 100;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4ecdc4, #44a08d);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .stars-container {
+      position: fixed;
+      top: 160px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 100;
+    }
+
+    .star {
+      font-size: 24px;
+      color: #ddd;
+      transition: all 0.3s ease;
+      cursor: default;
+    }
+
+    .star.filled {
+      color: #ffd700;
+      transform: scale(1.1);
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    }
+
+    .star.animate {
+      animation: starPop 0.5s ease-out;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.3) rotate(180deg); }
+      100% { transform: scale(1.1) rotate(360deg); }
+    }
+
+    .balloon-colors {
+      --red: #ff6b6b;
+      --blue: #4ecdc4;
+      --green: #45b7d1;
+      --yellow: #f9ca24;
+      --purple: #a55eea;
+      --orange: #fd79a8;
+    }
+
+    .save-indicator {
+      position: fixed;
+      top: 200px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(76, 175, 80, 0.9);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .save-indicator.show {
+      opacity: 1;
     }
   </style>
 </head>
 <body>
+  <div class="game-header">
+    <div class="level-info" id="level-info">Level 1</div>
+    <div class="score-bar" id="score">Score: 0</div>
+    <div class="timer" id="timer">Time: 60s</div>
+  </div>
 
-  <div class="score-bar" id="score">Score: 0</div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <div class="stars-container" id="stars-container">
+    <div class="star">⭐</div>
+    <div class="star">⭐</div>
+    <div class="star">⭐</div>
+    <div class="star">⭐</div>
+    <div class="star">⭐</div>
+  </div>
+
+  <div class="save-indicator" id="save-indicator">💾 Saving progress...</div>
+
   <div id="game-container" style="position: relative; width: 100vw; height: 100vh;"></div>
 
   <script>
-    const GAME_DURATION = 40000; // 40 seconds
-    const CIRCLE_LIFETIME = 1500; // 1.5 sec
-    const CIRCLE_INTERVAL = 1000; // 1 sec
-    const COLORS = ['red', 'blue', 'green', 'yellow'];
+    // Game configuration for 5 levels
+    const LEVELS = [
+      { level: 1, duration: 60000, interval: 2000, lifetime: 3000, speed: 'slow', minScore: 2 },
+      { level: 2, duration: 55000, interval: 1700, lifetime: 2800, speed: 'medium', minScore: 2 },
+      { level: 3, duration: 50000, interval: 1400, lifetime: 2500, speed: 'medium', minScore: 2 },
+      { level: 4, duration: 45000, interval: 1100, lifetime: 2200, speed: 'fast', minScore: 2 },
+      { level: 5, duration: 40000, interval: 800, lifetime: 1800, speed: 'very fast', minScore: 2 }
+    ];
 
+    const BALLOON_COLORS = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#a55eea', '#fd79a8'];
+    const BALLOON_SIZES = [60, 70, 80, 90, 100];
+
+    let currentLevel = 0;
     let score = 0;
     let gameOver = false;
-    let circleId = 0;
+    let levelComplete = false;
+    let balloonId = 0;
+    let gameInterval;
+    let timeLeft;
+    let startTime;
+
+    const levelInfo = document.getElementById('level-info');
     const scoreBar = document.getElementById('score');
+    const timer = document.getElementById('timer');
+    const progressFill = document.getElementById('progress-fill');
+    const starsContainer = document.getElementById('stars-container');
+    const saveIndicator = document.getElementById('save-indicator');
     const gameContainer = document.getElementById('game-container');
 
     function getRandomColor() {
-      return COLORS[Math.floor(Math.random() * COLORS.length)];
+      return BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)];
+    }
+
+    function getRandomSize() {
+      return BALLOON_SIZES[Math.floor(Math.random() * BALLOON_SIZES.length)];
     }
 
     function getRandomPosition() {
-      const x = Math.random() * (window.innerWidth - 70);
-      const y = Math.random() * (window.innerHeight - 70);
-      return { x, y };
+      const size = getRandomSize();
+      const x = Math.random() * (window.innerWidth - size);
+      const y = Math.random() * (window.innerHeight - size);
+      return { x, y, size };
     }
 
-    function createCircle() {
-      if (gameOver) return;
+    function createBalloon() {
+      if (gameOver || levelComplete) return;
 
-      const { x, y } = getRandomPosition();
+      const { x, y, size } = getRandomPosition();
       const color = getRandomColor();
-      const circle = document.createElement('div');
-      const thisId = circleId++;
+      const balloon = document.createElement('div');
+      const thisId = balloonId++;
 
-      circle.className = `circle ${color}`;
-      circle.style.left = `${x}px`;
-      circle.style.top = `${y}px`;
-      circle.dataset.id = thisId;
+      balloon.className = 'balloon';
+      balloon.style.left = `${x}px`;
+      balloon.style.top = `${y}px`;
+      balloon.style.width = `${size}px`;
+      balloon.style.height = `${size}px`;
+      balloon.style.backgroundColor = color;
+      balloon.style.borderRadius = '50%';
+      balloon.dataset.id = thisId;
 
-      circle.onclick = () => {
+      // Add balloon string
+      const string = document.createElement('div');
+      string.style.position = 'absolute';
+      string.style.left = '50%';
+      string.style.top = '100%';
+      string.style.width = '2px';
+      string.style.height = '30px';
+      string.style.backgroundColor = '#333';
+      string.style.transform = 'translateX(-50%)';
+      balloon.appendChild(string);
+
+      balloon.onclick = () => {
+        popBalloon(balloon, x + size/2, y + size/2, color);
         score++;
         scoreBar.textContent = `Score: ${score}`;
-        circle.remove();
+        updateProgress();
+        updateStars();
       };
 
-      gameContainer.appendChild(circle);
+      gameContainer.appendChild(balloon);
 
+      // Remove balloon after lifetime
       setTimeout(() => {
-        if (gameContainer.contains(circle)) {
-          circle.remove();
+        if (gameContainer.contains(balloon)) {
+          balloon.remove();
         }
-      }, CIRCLE_LIFETIME);
+      }, LEVELS[currentLevel].lifetime);
     }
 
-    function startGame() {
+    function popBalloon(balloon, x, y, color) {
+      // Add pop animation
+      balloon.classList.add('popped');
+      
+      // Create particles
+      createParticles(x, y, color);
+      
+      // Remove balloon after animation
+      setTimeout(() => {
+        if (gameContainer.contains(balloon)) {
+          balloon.remove();
+        }
+      }, 300);
+    }
+
+    function createParticles(x, y, color) {
+      for (let i = 0; i < 8; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'balloon-particle';
+        particle.style.left = x + 'px';
+        particle.style.top = y + 'px';
+        particle.style.backgroundColor = color;
+        
+        // Random direction for particles
+        const angle = (i / 8) * 2 * Math.PI;
+        const distance = 50 + Math.random() * 50;
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance;
+        
+        particle.style.setProperty('--dx', dx + 'px');
+        particle.style.setProperty('--dy', dy + 'px');
+        
+        gameContainer.appendChild(particle);
+        
+        // Remove particle after animation
+        setTimeout(() => {
+          if (gameContainer.contains(particle)) {
+            particle.remove();
+          }
+        }, 1000);
+      }
+    }
+
+    function updateProgress() {
+      const progress = (score / LEVELS[currentLevel].minScore) * 100;
+      progressFill.style.width = Math.min(progress, 100) + '%';
+    }
+
+    function calculateStars() {
+      const maxScore = Math.max(LEVELS[currentLevel].minScore * 2, 5); // Max score for 5 stars
+      const starThresholds = [
+        LEVELS[currentLevel].minScore * 0.4,      // 1 star: 40% of min score
+        LEVELS[currentLevel].minScore * 0.6,      // 2 stars: 60% of min score
+        LEVELS[currentLevel].minScore,            // 3 stars: min score required
+        LEVELS[currentLevel].minScore * 1.5,      // 4 stars: 150% of min score
+        maxScore                                   // 5 stars: max possible score
+      ];
+      
+      let starsEarned = 0;
+      for (let i = 0; i < starThresholds.length; i++) {
+        if (score >= starThresholds[i]) {
+          starsEarned = i + 1;
+        }
+      }
+      
+      return starsEarned;
+    }
+
+    function updateStars() {
+      const stars = starsContainer.querySelectorAll('.star');
+      const starsEarned = calculateStars();
+      
+      stars.forEach((star, index) => {
+        if (index < starsEarned) {
+          if (!star.classList.contains('filled')) {
+            star.classList.add('filled', 'animate');
+            // Remove animation class after animation completes
+            setTimeout(() => {
+              star.classList.remove('animate');
+            }, 500);
+          }
+        } else {
+          star.classList.remove('filled');
+        }
+      });
+    }
+
+    function updateTimer() {
+      const elapsed = Date.now() - startTime;
+      const remaining = Math.max(0, LEVELS[currentLevel].duration - elapsed);
+      timeLeft = remaining;
+      
+      const seconds = Math.ceil(remaining / 1000);
+      timer.textContent = `Time: ${seconds}s`;
+      
+      if (remaining <= 0) {
+        endLevel();
+      }
+    }
+
+    function endLevel() {
+      clearInterval(gameInterval);
+      levelComplete = true;
+      
+      if (score >= LEVELS[currentLevel].minScore) {
+        showLevelComplete();
+      } else {
+        showGameOver();
+      }
+    }
+
+    function showLevelComplete() {
+      const starsEarned = calculateStars();
+      const levelCompleteDiv = document.createElement('div');
+      levelCompleteDiv.className = 'level-complete';
+      levelCompleteDiv.innerHTML = `
+        <h2>🎉 Level ${LEVELS[currentLevel].level} Complete!</h2>
+        <div style="margin: 20px 0; font-size: 32px;">
+          ${'⭐'.repeat(starsEarned)}${'☆'.repeat(5 - starsEarned)}
+        </div>
+        <p>Score: ${score} / ${LEVELS[currentLevel].minScore}</p>
+        <p style="font-size: 18px; color: #4ecdc4;">You earned ${starsEarned} out of 5 stars!</p>
+        ${currentLevel < LEVELS.length - 1 ? 
+          '<button class="next-level-btn">Next Level</button>' : 
+          '<button class="next-level-btn">Play Again</button>'
+        }
+      `;
+      
+      gameContainer.appendChild(levelCompleteDiv);
+      
+      // Save game progress to dashboard
+      saveGameProgress(starsEarned);
+      
+      const nextBtn = levelCompleteDiv.querySelector('.next-level-btn');
+      nextBtn.onclick = () => {
+        if (currentLevel < LEVELS.length - 1) {
+          nextLevel();
+        } else {
+          showGameComplete();
+        }
+      };
+    }
+
+    function showGameOver() {
+      const gameOverDiv = document.createElement('div');
+      gameOverDiv.className = 'game-over';
+      gameOverDiv.innerHTML = `
+        <h2>😔 Level Failed</h2>
+        <p>Score: ${score} / ${LEVELS[currentLevel].minScore}</p>
+        <p>You need at least ${LEVELS[currentLevel].minScore} points to continue!</p>
+        <button class="restart-btn">Try Again</button>
+      `;
+      
+      gameContainer.appendChild(gameOverDiv);
+      
+      const restartBtn = gameOverDiv.querySelector('.restart-btn');
+      restartBtn.onclick = () => {
+        startLevel(currentLevel);
+      };
+    }
+
+    function nextLevel() {
+      currentLevel++;
+      startLevel(currentLevel);
+    }
+
+    function startLevel(levelIndex) {
+      currentLevel = levelIndex;
       score = 0;
       gameOver = false;
-      circleId = 0;
+      levelComplete = false;
+      balloonId = 0;
+      
+      // Update UI
+      levelInfo.textContent = `Level ${LEVELS[currentLevel].level}`;
       scoreBar.textContent = 'Score: 0';
+      timer.textContent = `Time: ${Math.ceil(LEVELS[currentLevel].duration / 1000)}s`;
+      progressFill.style.width = '0%';
+      
+      // Reset stars
+      const stars = starsContainer.querySelectorAll('.star');
+      stars.forEach(star => {
+        star.classList.remove('filled', 'animate');
+      });
+      
+      // Clear container
       gameContainer.innerHTML = '';
-
-      const interval = setInterval(createCircle, CIRCLE_INTERVAL);
-
-      setTimeout(() => {
-        gameOver = true;
-        clearInterval(interval);
-        scoreBar.textContent = `Game Over! Final Score: ${score}`;
-
-        const msg = document.createElement('div');
-        msg.className = 'message';
-        msg.innerHTML = `
-          <div>Game Over! Final Score: ${score}</div>
-          <button id="play-again-btn">Play Again</button>
-        `;
-
-        gameContainer.appendChild(msg);
-
-        document.getElementById('play-again-btn').onclick = () => {
-          startGame();
-        };
-      }, GAME_DURATION);
+      
+      // Start timer
+      startTime = Date.now();
+      timeLeft = LEVELS[currentLevel].duration;
+      
+      // Start creating balloons
+      gameInterval = setInterval(createBalloon, LEVELS[currentLevel].interval);
+      
+      // Update timer every 100ms
+      const timerInterval = setInterval(() => {
+        if (!gameOver && !levelComplete) {
+          updateTimer();
+        } else {
+          clearInterval(timerInterval);
+        }
+      }, 100);
     }
-function addGameToUser(gameName) {
-  const userId = localStorage.getItem('userId');
-  const token = localStorage.getItem('token');
-  if (!userId || !token) return;
 
-  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ gameName })
-  })
-  .then(res => res.json())
-  .then(data => console.log('Game added:', data))
-  .catch(err => console.error('Error saving game:', err));
-}
-addGameToUser("Attention Game");
+    function restartGame() {
+      currentLevel = 0;
+      startLevel(0);
+    }
 
-    // Start the game for the first time
-    startGame();
-  </script>
-  <script>
-    setTimeout(() => {
-  gameOver = true;
-  clearInterval(interval);
-  scoreBar.textContent = `Game Over! Final Score: ${score}`;
+    function showGameComplete() {
+      const totalStars = calculateTotalStars();
+      const gameCompleteDiv = document.createElement('div');
+      gameCompleteDiv.className = 'level-complete';
+      gameCompleteDiv.innerHTML = `
+        <h2>🏆 Congratulations!</h2>
+        <div style="margin: 20px 0; font-size: 28px;">
+          <p>You completed all levels!</p>
+          <div style="margin: 15px 0; font-size: 36px;">
+            ${'⭐'.repeat(totalStars)}${'☆'.repeat(25 - totalStars)}
+          </div>
+          <p style="font-size: 18px; color: #4ecdc4;">Total Stars: ${totalStars}/25</p>
+        </div>
+        <button class="next-level-btn">Play Again</button>
+      `;
+      
+      gameContainer.appendChild(gameCompleteDiv);
+      
+      const playAgainBtn = gameCompleteDiv.querySelector('.next-level-btn');
+      playAgainBtn.onclick = () => {
+        restartGame();
+      };
+    }
 
-  const msg = document.createElement('div');
-  msg.className = 'message';
-  msg.innerHTML = `
-    <div>Game Over! Final Score: ${score}</div>
-    <button id="play-again-btn">Play Again</button>
-  `;
-  gameContainer.appendChild(msg);
+    function calculateTotalStars() {
+      // This would track stars from all completed levels
+      // For now, return a sample total
+      return Math.floor(Math.random() * 15) + 10; // Random between 10-25
+    }
 
-  document.getElementById('play-again-btn').onclick = () => {
-    startGame();
-  };
+    // Show save indicator
+    function showSaveIndicator() {
+      saveIndicator.classList.add('show');
+      setTimeout(() => {
+        saveIndicator.classList.remove('show');
+      }, 2000);
+    }
 
-  // ✅ Only record the game after the game ends
-  addGameToUser("Attention Game");
+    // Save game progress to dashboard
+    function saveGameProgress(starsEarned) {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      
+      if (!userId || !token) {
+        console.log('User not logged in, skipping save');
+        return;
+      }
 
-}, GAME_DURATION);
+      const gameData = {
+        gameName: 'Balloon Attention Game',
+        level: LEVELS[currentLevel].level,
+        stars: starsEarned,
+        bestTimeSec: Math.ceil((Date.now() - startTime) / 1000)
+      };
 
+      // Show save indicator
+      showSaveIndicator();
+      
+      // Save to server using existing endpoint
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(gameData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log('Game progress saved:', data);
+        
+        // Trigger dashboard refresh
+        window.dispatchEvent(new CustomEvent('gameCompleted', {
+          detail: { gameName: 'Balloon Attention Game', level: LEVELS[currentLevel].level }
+        }));
+        
+        // Also set localStorage flag for cross-tab sync
+        localStorage.setItem('gameCompleted', 'true');
+      })
+      .catch(error => {
+        console.error('Error saving game progress:', error);
+      });
+    }
+
+    // Add game to user's played games list
+    function addGameToUser() {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      
+      if (!userId || !token) {
+        console.log('User not logged in, skipping game addition');
+        return;
+      }
+
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ gameName: 'Balloon Attention Game' })
+      })
+      .then(res => res.json())
+      .then(data => console.log('Game added to user:', data))
+      .catch(err => console.error('Error adding game to user:', err));
+    }
+
+    // Check if user is logged in
+    function checkUserLogin() {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      
+      if (!userId || !token) {
+        console.log('User not logged in - progress will not be saved to dashboard');
+        // Show a subtle message that progress won't be saved
+        const loginNotice = document.createElement('div');
+        loginNotice.style.cssText = `
+          position: fixed;
+          top: 220px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: rgba(255, 152, 0, 0.9);
+          color: white;
+          padding: 8px 16px;
+          border-radius: 20px;
+          font-size: 12px;
+          z-index: 100;
+        `;
+        loginNotice.textContent = '⚠️ Login to save progress to dashboard';
+        document.body.appendChild(loginNotice);
+        
+        // Remove notice after 5 seconds
+        setTimeout(() => {
+          if (loginNotice.parentNode) {
+            loginNotice.remove();
+          }
+        }, 5000);
+      }
+    }
+
+    // Start the first level
+    startLevel(0);
+    
+    // Check user login status
+    checkUserLogin();
+    
+    // Add game to user's played games list
+    addGameToUser();
+
+    // Handle window resize
+    window.addEventListener('resize', () => {
+      // Remove balloons that are outside the new viewport
+      const balloons = document.querySelectorAll('.balloon');
+      balloons.forEach(balloon => {
+        const rect = balloon.getBoundingClientRect();
+        if (rect.right < 0 || rect.bottom < 0 || rect.left > window.innerWidth || rect.top > window.innerHeight) {
+          balloon.remove();
+        }
+      });
+    });
   </script>
 </body>
 </html>

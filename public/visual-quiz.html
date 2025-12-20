@@ -103,14 +103,25 @@
     <div class="option">Option 3</div>
     <div class="option">Option 4</div>
   </div>
+  <div id="q-timer" style="margin-top:8px;font-weight:bold;color:#e11d48;">Time: 45s</div>
   <button class="button" id="next-button">Next</button>
   <button class="button" id="restart-button" style="display: none;">Restart Quiz</button>
   <p class="message"></p>
+  <div id="level-complete" style="display:none; margin-top:20px;">
+    <h2 id="lc-title" style="margin:10px 0;">Level 1 Complete</h2>
+    <div id="lc-stars" style="font-size:24px; color:gold; margin:10px 0;">⭐⭐⭐</div>
+    <div>
+      <button id="play-again-btn" style="margin-right:10px;">🔁 Play Again</button>
+      <button id="next-level-btn">➡ Next Level</button>
+    </div>
+  </div>
 </div>
 
 <!-- Confetti library -->
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
+<script src="js/game-core.js"></script>
+<script src="dashboard-utils.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   const options = document.querySelectorAll(".option");
@@ -120,48 +131,77 @@ document.addEventListener("DOMContentLoaded", function () {
   const nextButton = document.getElementById("next-button");
   const restartButton = document.getElementById("restart-button");
   const container = document.getElementById("quiz-container");
+  const timerEl = document.getElementById('q-timer');
 
-  const questions = [
-    {
-      image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg",
-      correctAnswer: "Cat",
-      options: ["Cat", "Dog", "Elephant", "Tiger"]
-    },
-    {
-      image: "https://upload.wikimedia.org/wikipedia/commons/3/37/African_Bush_Elephant.jpg",
-      correctAnswer: "Elephant",
-      options: ["Lion", "Elephant", "Giraffe", "Cow"]
-    },
-    {
-      image: "https://img.freepik.com/free-photo/white-bicycle-standing-park-morning-fitness-loneliness_1153-6768.jpg",
-      correctAnswer: "Bicycle",
-      options: ["Helicopter", "Car", "Bicycle", "Bike"]
-    },
-    {
-      image: "https://greatergood.berkeley.edu/images/EIQuiz/q2_question_image.jpg",
-      correctAnswer: "Happiness",
-      options: ["Sadness", "Happiness", "Disgust", "Pain"]
-    },
-    {
-      image: "https://greatergood.berkeley.edu/images/EIQuiz/q3_question_image.jpg",
-      correctAnswer: "Anger",
-      options: ["Sadness", "Happiness", "Politeness", "Anger"]
-    }
+  const questionBank = [
+    { image: "images/cat.jpeg", correctAnswer: "Cat", options: ["Dog","Cat","Bird","Cow"] },
+    { image: "images/dog.jpeg", correctAnswer: "Dog", options: ["Lion","Zebra","Dog","Tiger"] },
+    { image: "images/bird.jpeg", correctAnswer: "Bird", options: ["Fish","Bird","Frog","Goat"] },
+    { image: "images/duck.jpeg", correctAnswer: "Duck", options: ["Duck","Horse","Sheep","Hen"] },
+    { image: "images/fish.jpeg", correctAnswer: "Fish", options: ["Cat","Dog","Fish","Pig"] },
+    { image: "images/frog.jpeg", correctAnswer: "Frog", options: ["Frog","Snake","Bear","Whale"] },
+    { image: "https://greatergood.berkeley.edu/images/EIQuiz/q2_question_image.jpg", correctAnswer: "Happiness", options: ["Sadness","Happiness","Disgust","Pain"] },
+    { image: "https://greatergood.berkeley.edu/images/EIQuiz/q3_question_image.jpg", correctAnswer: "Anger", options: ["Sadness","Happiness","Politeness","Anger"] }
   ];
 
   let currentIndex = 0;
   let score = 0;
   let selected = null;
+  const QUESTION_TIME_SEC = 45;
+  let timeLeft = QUESTION_TIME_SEC;
+  let timerId = null;
+  let currentQuestions = [];
+
+  function startTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    timeLeft = QUESTION_TIME_SEC;
+    if (timerEl) timerEl.textContent = `Time: ${timeLeft}s`;
+    timerId = setInterval(() => {
+      timeLeft--;
+      if (timerEl) timerEl.textContent = `Time: ${timeLeft}s`;
+      if (timeLeft <= 0) {
+        clearInterval(timerId); timerId = null;
+        proceed(false);
+      }
+    }, 1000);
+  }
+
+  function proceed(isCorrect) {
+    if (isCorrect) {
+      confetti({ particleCount: 120, spread: 70 });
+      message.textContent = "🎉 Correct!";
+      score++;
+    } else {
+      container.classList.add("shake");
+      message.textContent = "❌ Oops! Try the next one.";
+      setTimeout(() => container.classList.remove("shake"), 400);
+    }
+    selected = null;
+    currentIndex++;
+    if (currentIndex < currentQuestions.length) {
+      setTimeout(() => {
+        message.textContent = "";
+        loadQuestion(currentIndex);
+      }, 600);
+    } else {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      const totalQ = currentQuestions.length;
+      const accuracy = totalQ ? (score / totalQ) : 0;
+      const stars = accuracy === 1 ? 3 : (accuracy >= 0.7 ? 2 : (accuracy > 0 ? 1 : 0));
+      GameCore.completeLevel({ starsOverride: stars, totalQ: totalQ, correct: score });
+    }
+  }
 
   function loadQuestion(index) {
-    const q = questions[index];
-    questionText.textContent = "What is this expressing?";
+    const q = currentQuestions[index];
+    questionText.textContent = "What is this?";
     imageElement.src = q.image;
     q.options.forEach((text, i) => {
       options[i].textContent = text;
       options[i].style.backgroundColor = "#61dafb";
       options[i].style.display = "block";
     });
+    startTimer();
   }
 
   options.forEach(option => {
@@ -178,34 +218,9 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    const correct = questions[currentIndex].correctAnswer;
-
-    if (selected === correct) {
-      confetti({ particleCount: 150, spread: 80 });
-      message.textContent = "🎉 Correct!";
-      score++;
-    } else {
-      container.classList.add("shake");
-      message.textContent = "❌ Oops! Try the next one.";
-      setTimeout(() => container.classList.remove("shake"), 400);
-    }
-
-    selected = null;
-    currentIndex++;
-
-    if (currentIndex < questions.length) {
-      setTimeout(() => {
-        message.textContent = "";
-        loadQuestion(currentIndex);
-      }, 700);
-    } else {
-      questionText.textContent = "Quiz Complete!";
-      imageElement.src = "https://img.freepik.com/premium-vector/congratulations-lettering-message-vector-greeting_7233-463.jpg";
-      options.forEach(opt => opt.style.display = "none");
-      nextButton.style.display = "none";
-      restartButton.style.display = "inline-block";
-      message.textContent = `🎯 Your Score: ${score} / ${questions.length}`;
-    }
+    const correct = currentQuestions[currentIndex].correctAnswer;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    proceed(selected === correct);
   });
 
   restartButton.addEventListener("click", () => {
@@ -219,55 +234,63 @@ document.addEventListener("DOMContentLoaded", function () {
     loadQuestion(currentIndex);
   });
 
-  loadQuestion(currentIndex);
-});
-
-function addGameToUser(gameName) {
-  const userId = localStorage.getItem('userId');
-  const token = localStorage.getItem('token');
-  if (!userId || !token) return;
-
-  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ gameName })
-  })
-  .then(res => res.json())
-  .then(data => console.log('Game added:', data))
-  .catch(err => console.error('Error saving game:', err));
-}
-addGameToUser("Attention Game");
-
-    // Start the game for the first time
-    startGame();
- </script>
-  <script>
-    setTimeout(() => {
-  gameOver = true;
-  clearInterval(interval);
-  scoreBar.textContent = `Game Over! Final Score: ${score}`;
-
-  const msg = document.createElement('div');
-  msg.className = 'message';
-  msg.innerHTML = `
-    <div>Game Over! Final Score: ${score}</div>
-    <button id="play-again-btn">Play Again</button>
-  `;
-  gameContainer.appendChild(msg);
-
-  document.getElementById('play-again-btn').onclick = () => {
-    startGame();
+  // Helpers
+  function shuffle(arr){ return arr.slice().sort(() => Math.random() - 0.5); }
+  function renderStars(count) { const c = Math.max(0, Math.min(3, Number(count||0))); return '⭐'.repeat(c) + '☆'.repeat(3 - c); }
+  function showResultOverlay(stars, levelNum) {
+    document.getElementById('lc-title').textContent = `Level ${levelNum} Complete`;
+    document.getElementById('lc-stars').textContent = renderStars(stars);
+    document.getElementById('level-complete').style.display = 'block';
+    const nbtn = document.getElementById('next-level-btn');
+    nbtn.disabled = !(stars > 0);
+    nbtn.textContent = stars > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+  }
+  document.getElementById('play-again-btn').onclick = function(){
+    document.getElementById('level-complete').style.display = 'none';
+    GameCore.startLevel(GameCore.getCurrentLevelIndex());
+  };
+  document.getElementById('next-level-btn').onclick = function(){
+    const nbtn = document.getElementById('next-level-btn');
+    if (!nbtn.disabled) {
+      document.getElementById('level-complete').style.display = 'none';
+      GameCore.nextLevel();
+    }
   };
 
-  // ✅ Only record the game after the game ends
-  addGameToUser("Attention Game");
+  // Build levels: increasing question counts
+  const levelDefs = [5,6,7,8,9].map((q,i)=>({ level: i+1, questions: q, timeLimit: q*45 }));
 
-}, GAME_DURATION);
+  GameCore.init({
+    gameId: 'visualquiz',
+    gameName: 'Visual Recognition Quiz',
+    levels: levelDefs,
+    handlers: {
+      onStartLevel: function(idx, def){
+        document.getElementById('level-complete').style.display = 'none';
+        currentIndex = 0; score = 0; selected = null;
+        currentQuestions = shuffle(questionBank).slice(0, def.questions || 5);
+        nextButton.style.display = 'inline-block';
+        restartButton.style.display = 'none';
+        message.textContent = '';
+        loadQuestion(currentIndex);
+      },
+      onFailLevel: function(){
+        const lvl = GameCore.getCurrentLevelIndex()+1;
+        document.getElementById('lc-title').textContent = `Time's up — Level ${lvl}`;
+        document.getElementById('lc-stars').textContent = renderStars(0);
+        document.getElementById('level-complete').style.display = 'block';
+        const nbtn = document.getElementById('next-level-btn');
+        nbtn.disabled = true; nbtn.textContent = '🔒 Earn 1+ star';
+      },
+      onNextLevel: function(earnedStars, levelNum){
+        try { addGameToUser('Visual Recognition Quiz', { level: levelNum, stars: earnedStars }); } catch (e) {}
+        showResultOverlay(earnedStars || 0, levelNum);
+      }
+    }
+  });
+});
 
-  </script>
-
-</body>
-</html>
+</script>
+ 
+ </body>
+ </html>

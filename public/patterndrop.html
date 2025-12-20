@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>🎨 Pattern Matching Game</title>
+  <title>🎨 Pattern Drop Game</title>
   <style>
     body {
       font-family: "Comic Sans MS", cursive, sans-serif;
@@ -12,104 +12,97 @@
       padding: 20px;
       text-align: center;
     }
-
-    h1 {
-      color: #d63031;
-      font-size: 32px;
-      margin-bottom: 20px;
-    }
-
+    h1 { color: #d63031; font-size: 32px; margin-bottom: 10px; }
+    h2 { color: #2d3436; margin-top: 0; }
     .game-container {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 30px;
-      margin-top: 20px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; margin-top: 20px;
     }
-
-    .pattern-card,
-    .object-card {
-      width: 100px;
-      height: 100px;
-      background-color: #74b9ff;
-      border: 4px solid #0984e3;
+    .pattern-card, .object-card {
+      width: 100px; height: 100px;
       border-radius: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      cursor: grab;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; cursor: grab;
       box-shadow: 2px 2px 10px rgba(0,0,0,0.2);
       transition: background-color 0.3s, transform 0.15s;
       user-select: none;
     }
-
-    .pattern-card {
-      background-color: #ffeaa7;
-      border: 4px dashed #fdcb6e;
+    .pattern-card { background-color: #ffeaa7; border: 4px dashed #fdcb6e; }
+    .object-card { background-color: #74b9ff; border: 4px solid #0984e3; }
+    .message { margin-top: 15px; font-size: 20px; font-weight: bold; color: #2d3436; min-height: 28px; }
+    .matched { background-color: #55efc4 !important; cursor: default; transform: scale(1.03); }
+    .wrong { background-color: #ff7675 !important; transform: translateY(-6px) rotate(-6deg); }
+    .stars { font-size: 24px; color: gold; margin-top: 10px; min-height: 30px; }
+    .timer { font-size: 18px; color: #d63031; margin-top: 5px; }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #0984e3;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
     }
-
-    .message {
-      margin-top: 25px;
-      font-size: 20px;
-      font-weight: bold;
-      color: #2d3436;
-      min-height: 26px;
-    }
-
-    .matched {
-      background-color: #55efc4 !important;
-      cursor: default;
-      border-style: solid;
-      border-color: #00b894 !important;
-    }
-
-    /* Wrong highlight and shake */
-    .wrong {
-      background-color: #ff7675 !important;
-      border-color: #e17055 !important;
-      animation: shake 0.6s;
-    }
-
-    @keyframes shake {
-      0% { transform: translateX(0); }
-      20% { transform: translateX(-8px); }
-      40% { transform: translateX(8px); }
-      60% { transform: translateX(-6px); }
-      80% { transform: translateX(6px); }
-      100% { transform: translateX(0); }
-    }
-
-    .object-card.wrong {
-      transform: translateY(-6px);
-    }
+    button:hover { background: #74b9ff; }
   </style>
 </head>
 <body>
 
   <h1>🎨 Match the Shapes!</h1>
+  <h2 id="levelTitle">Level 1</h2>
+  <div class="timer">Time Left: <span id="timeLeft"></span>s</div>
 
-  <div class="game-container" aria-label="Pattern matching area">
-    <!-- Pattern cards -->
-    <div class="pattern-card" data-pattern="circle" aria-dropeffect="move" role="button">⚪</div>
-    <div class="pattern-card" data-pattern="square" aria-dropeffect="move" role="button">🟥</div>
-    <div class="pattern-card" data-pattern="triangle" aria-dropeffect="move" role="button">🔺</div>
+  <div class="game-container" id="gameContainer"></div>
 
-    <!-- Object cards -->
-    <div class="object-card" data-pattern="square" draggable="true" role="listitem">🟥</div>
-    <div class="object-card" data-pattern="circle" draggable="true" role="listitem">⚪</div>
-    <div class="object-card" data-pattern="triangle" draggable="true" role="listitem">🔺</div>
-  </div>
+  <p class="message" id="message">👉 Drag the colorful shapes onto the matching patterns!</p>
+  <div class="stars" id="stars"></div>
 
-  <p class="message" id="msg">👉 Drag the colorful shapes onto the matching patterns!</p>
+  <button id="nextLevelBtn" style="display:none;">Next Level</button>
 
   <script>
-    const defaultMessage = "👉 Drag the colorful shapes onto the matching patterns!";
-    // Save game to backend when completed
-    function addGameToUser(gameName) {
+    // Level config (5 levels: easier -> harder)
+    const levels = [
+      { level: 1, shapes: 3, timeLimit: 45 },
+      { level: 2, shapes: 5, timeLimit: 45 },
+      { level: 3, shapes: 7, timeLimit: 45 },
+      { level: 4, shapes: 9, timeLimit: 45 },
+      { level: 5, shapes: 12, timeLimit: 45 }
+    ];
+
+    // Icon pool (at least 12 unique icons)
+    const shapeTypes = [
+      "circle","square","triangle","star","heart","diamond",
+      "pentagon","hexagon","orange","blueDiamond","blackSquare","greenCircle"
+    ];
+
+    const iconMap = {
+      circle: "⚪",
+      square: "🟥",
+      triangle: "🔺",
+      star: "⭐",
+      heart: "❤",
+      diamond: "💎",
+      pentagon: "⬟",
+      hexagon: "⬢",
+      orange: "🟠",
+      blueDiamond: "🔷",
+      blackSquare: "⬛",
+      greenCircle: "🟢"
+    };
+
+    let currentLevel = 0;
+    let draggedObject = null;
+    let timer = null;
+    let timeLeft = 0;
+    let stars = 3;            // start with max 3 stars per level
+    let levelComplete = false;
+
+    // Backend save (optional) — sends level & stars too
+    function addGameToUser(gameName, levelNum, starsEarned) {
       const userId = localStorage.getItem('userId');
       const token = localStorage.getItem('token');
-      if (!userId || !token) return;
+
+      if (!userId || !token) return; // silently return if not logged in
 
       fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
         method: 'POST',
@@ -117,89 +110,149 @@
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ gameName })
+        body: JSON.stringify({ gameName, level: levelNum, stars: starsEarned })
       })
-        .then(res => res.json())
-        .then(data => console.log('Game added:', data))
-        .catch(err => console.error('Error saving game:', err));
+      .then(res => res.json())
+      .then(data => console.log('Game saved:', data))
+      .catch(err => console.error('Error saving game:', err));
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
+    // update stars UI (3 max)
+    function updateStarsDisplay() {
+      const filled = "⭐".repeat(Math.max(0, Math.min(3, stars)));
+      const empty = "☆".repeat(3 - Math.max(0, Math.min(3, stars)));
+      document.getElementById("stars").textContent = filled + empty;
+    }
+
+    // Start a given level index
+    function startLevel(levelIndex) {
+      levelComplete = false;
+      stars = 3; // reset stars when level starts
+      updateStarsDisplay();
+      document.getElementById("nextLevelBtn").style.display = "none";
+      document.getElementById("message").textContent = "👉 Drag the colorful shapes onto the matching patterns!";
+      const { level, shapes, timeLimit } = levels[levelIndex];
+      document.getElementById("levelTitle").textContent = `Level ${level}`;
+
+      const container = document.getElementById("gameContainer");
+      container.innerHTML = "";
+
+      // pick first N unique shapes from the pool (keeps predictable variety)
+      const selectedShapes = shapeTypes.slice(0, shapes);
+
+      // create pattern cards
+      selectedShapes.forEach(name => {
+        const patternCard = document.createElement("div");
+        patternCard.className = "pattern-card";
+        patternCard.dataset.pattern = name;
+        patternCard.innerHTML = iconMap[name] || "❓";
+        container.appendChild(patternCard);
+      });
+
+      // create object cards shuffled
+      const shuffled = [...selectedShapes].sort(() => Math.random() - 0.5);
+      shuffled.forEach(name => {
+        const objectCard = document.createElement("div");
+        objectCard.className = "object-card";
+        objectCard.dataset.pattern = name;
+        objectCard.draggable = true;
+        objectCard.innerHTML = iconMap[name] || "❓";
+        container.appendChild(objectCard);
+      });
+
+      setupDragAndDrop();
+
+      // timer
+      clearInterval(timer);
+      timeLeft = timeLimit;
+      document.getElementById("timeLeft").textContent = timeLeft;
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timeLeft").textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          endLevel(false);
+        }
+      }, 1000);
+    }
+
+    function setupDragAndDrop() {
       const patternCards = document.querySelectorAll(".pattern-card");
       const objectCards = document.querySelectorAll(".object-card");
-      const message = document.getElementById("msg");
-      let draggedObject = null;
 
       objectCards.forEach(card => {
-        card.addEventListener("dragstart", function () {
-          draggedObject = this;
-          // subtle visual feedback when dragging
-          setTimeout(() => this.style.opacity = '0.85', 0);
-        });
-
-        card.addEventListener("dragend", function () {
-          draggedObject = null;
-          // reset any inline style set during drag
-          this.style.opacity = '';
-        });
+        card.addEventListener("dragstart", () => { draggedObject = card; });
+        card.addEventListener("dragend", () => { draggedObject = null; });
       });
 
       patternCards.forEach(card => {
-        card.addEventListener("dragover", function (e) {
-          e.preventDefault(); // allow drop
-        });
-
+        card.addEventListener("dragover", e => e.preventDefault());
         card.addEventListener("drop", function () {
-          // ignore drops on already matched patterns
-          if (card.classList.contains('matched')) return;
-
           if (!draggedObject) return;
-
-          const objectPattern = draggedObject.getAttribute("data-pattern");
-          const targetPattern = card.getAttribute("data-pattern");
-
-          if (objectPattern === targetPattern) {
-            // correct match
+          // correct match
+          if (draggedObject.dataset.pattern === card.dataset.pattern) {
             card.classList.add("matched");
-            draggedObject.style.display = "none"; // hide matched object
+            draggedObject.style.display = "none";
             card.setAttribute("draggable", "false");
-            message.textContent = "✅ Nice! That's a match!";
-            // small delay before restoring default message (but keep it friendly)
-            setTimeout(() => message.textContent = defaultMessage, 1000);
             checkGameComplete();
           } else {
-            // wrong match -> show feedback
-            card.classList.add("wrong");
-            draggedObject.classList.add("wrong");
-            // vibrate if supported
-            if (navigator.vibrate) navigator.vibrate(100);
-            message.textContent = "❌ Wrong — try again!";
-            // remove wrong classes and restore message after a short delay
-            setTimeout(() => {
-              card.classList.remove("wrong");
-              draggedObject.classList.remove("wrong");
-              message.textContent = defaultMessage;
-            }, 900);
-          }
-        });
-
-        // Optional: provide keyboard accessibility (drop via Enter)
-        card.addEventListener("keydown", function (e) {
-          if (e.key === 'Enter' && draggedObject) {
-            card.dispatchEvent(new Event('drop'));
+            // WRONG match -> deduct one star (but not below 0) and show message
+            if (!levelComplete) {
+              if (stars > 0) stars--;
+              updateStarsDisplay();
+              const msg = document.getElementById("message");
+              msg.textContent = "❌ Wrong match — correct it!";
+              card.classList.add("wrong");
+              // remove wrong highlight after a short time and restore message if level not complete
+              setTimeout(() => {
+                card.classList.remove("wrong");
+                if (!levelComplete) msg.textContent = "👉 Drag the colorful shapes onto the matching patterns!";
+              }, 900);
+            }
           }
         });
       });
+    }
 
-      function checkGameComplete() {
-        const remaining = document.querySelectorAll(".object-card:not([style*='display: none'])");
-        if (remaining.length === 0) {
-          message.textContent = "🎉 Great job! You matched all the shapes!";
-          // Save to backend once completed
-          addGameToUser("Pattern Matching Game");
-        }
+    function checkGameComplete() {
+      const remaining = document.querySelectorAll(".object-card:not([style*='display: none'])");
+      if (remaining.length === 0) {
+        clearInterval(timer);
+        endLevel(true);
       }
+    }
+
+    function endLevel(success) {
+      levelComplete = true;
+      const levelNum = levels[currentLevel].level;
+      if (success) {
+        document.getElementById("message").textContent = `🎉 Great job! Level ${levelNum} Complete!`;
+      } else {
+        document.getElementById("message").textContent = "⏳ Time's up! Try again.";
+      }
+
+      // show stars (stars variable has been adjusted by wrong attempts)
+      updateStarsDisplay();
+
+      // save to backend (optional) with level & stars
+      addGameToUser("Pattern Drop Game", levelNum, stars);
+
+      // allow next level only if success and not final level
+      if (success && currentLevel < levels.length - 1) {
+        document.getElementById("nextLevelBtn").style.display = "inline-block";
+      } else if (success && currentLevel === levels.length - 1) {
+        document.getElementById("message").textContent += " 🏆 All Levels Complete!";
+      }
+    }
+
+    document.getElementById("nextLevelBtn").addEventListener("click", () => {
+      // move to next level
+      currentLevel++;
+      startLevel(currentLevel);
     });
+
+    // initialize
+    startLevel(currentLevel);
   </script>
 
 </body>

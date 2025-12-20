@@ -18,8 +18,7 @@ router.post('/signup', async (req, res) => {
       gender,
       parentEmail,
       parentPhone,
-      password: hashedPassword,
-      gamesPlayed: []
+      password: hashedPassword
     });
 
     await newUser.save();
@@ -29,15 +28,7 @@ router.post('/signup', async (req, res) => {
       message: 'User created successfully',
       token,
       userId: newUser._id,
-      user: {
-        id: newUser._id,
-        name: newUser.name,
-        age: newUser.age,
-        gender: newUser.gender,
-        parentEmail: newUser.parentEmail,
-        parentPhone: newUser.parentPhone,
-        gamesPlayed: newUser.gamesPlayed
-      }
+      user: newUser
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -61,7 +52,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Get user data (Dashboard)
+// Get user (Dashboard)
 router.get('/user/:id', async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select('-password');
@@ -72,20 +63,50 @@ router.get('/user/:id', async (req, res) => {
   }
 });
 
-// Add game to gamesPlayed
+// Add game (basic) + optional level progress
 router.post('/user/:id/game', async (req, res) => {
-  const { gameName } = req.body;
+  const { gameName, level, stars, bestTimeSec } = req.body;
   try {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    // ✅ Prevent duplicate entries
-    if (!user.gamesPlayed.includes(gameName)) {
+    // gamesPlayed list
+    if (gameName && !user.gamesPlayed.includes(gameName)) {
       user.gamesPlayed.push(gameName);
-      await user.save();
     }
 
-    res.status(200).json({ message: 'Game added successfully', gamesPlayed: user.gamesPlayed });
+    // Level progress upsert
+    if (gameName && Number.isFinite(Number(level))) {
+      const lvl = Number(level);
+      const idx = user.gameProgress.findIndex(p => p.gameName === gameName && p.level === lvl);
+      const progress = {
+        gameName,
+        level: lvl,
+        stars: Math.max(0, Math.min(5, Number(stars || 0))),
+        bestTimeSec: Number.isFinite(Number(bestTimeSec)) ? Number(bestTimeSec) : null,
+        lastPlayedAt: new Date()
+      };
+      if (idx >= 0) {
+        // Keep best stars/time
+        const prev = user.gameProgress[idx];
+        const combined = {
+          ...prev.toObject(),
+          stars: Math.max(prev.stars || 0, progress.stars || 0),
+          bestTimeSec: (prev.bestTimeSec && progress.bestTimeSec) ? Math.min(prev.bestTimeSec, progress.bestTimeSec) : (prev.bestTimeSec || progress.bestTimeSec),
+          lastPlayedAt: progress.lastPlayedAt
+        };
+        user.gameProgress[idx] = combined;
+      } else {
+        user.gameProgress.push(progress);
+      }
+    }
+
+    await user.save();
+    res.status(200).json({
+      message: 'Progress saved',
+      gamesPlayed: user.gamesPlayed,
+      gameProgress: user.gameProgress
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

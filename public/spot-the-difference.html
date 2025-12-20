@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🔍 Spot the Difference Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(135deg, #4ade80, #22c55e, #16a34a);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .game-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .game-title {
+      color: #ffffff;
+      font-size: 2.5em;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 20px;
+    }
+
+    .level-info {
+      background: rgba(255,255,255,0.9);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 20px;
+      display: inline-block;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .timer {
+      font-size: 1.5em;
+      color: #dc2626;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+
+    .images-container {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .image-frame {
+      position: relative;
+      border: 5px solid #8b5cf6;
+      border-radius: 15px;
+      background: white;
+      padding: 10px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      display: inline-block;
+    }
+
+    .image-frame img {
+      max-width: 300px;
+      max-height: 300px;
+      border-radius: 10px;
+    }
+
+    .difference-spot {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      pointer-events: auto;
+      z-index: 10;
+    }
+
+    .difference-spot:hover {
+      background: rgba(239, 68, 68, 0.1);
+      border: 2px dashed #ef4444;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.7; }
+    }
+
+    .found {
+      background: rgba(34, 197, 94, 0.8);
+      border: 3px solid #22c55e;
+      animation: foundPulse 0.5s ease-out;
+    }
+
+    @keyframes foundPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .progress-bar {
+      background: rgba(255,255,255,0.9);
+      border-radius: 15px;
+      padding: 15px;
+      margin: 20px 0;
+      display: inline-block;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .progress-text {
+      font-size: 1.2em;
+      color: #374151;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-fill {
+      width: 300px;
+      height: 20px;
+      background: #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #d1d5db;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #059669);
+      transition: width 0.3s ease;
+      border-radius: 8px;
+    }
+
+    .level-complete {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .level-complete-content {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      max-width: 500px;
+      width: 90%;
+    }
+
+    .stars {
+      font-size: 3em;
+      margin: 20px 0;
+      color: #fbbf24;
+    }
+
+    .level-complete h2 {
+      color: #059669;
+      font-size: 2em;
+      margin-bottom: 20px;
+    }
+
+    .level-complete p {
+      font-size: 1.2em;
+      color: #374151;
+      margin-bottom: 30px;
+    }
+
+    .level-complete button {
+      background: #8b5cf6;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 1.1em;
+      cursor: pointer;
+      margin: 0 10px;
+      transition: transform 0.2s;
+    }
+
+    .level-complete button:hover {
+      transform: scale(1.05);
+    }
+
+    .level-complete button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hint-button {
+      background: #f59e0b;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 1em;
+      cursor: pointer;
+      margin: 10px;
+      transition: background 0.2s;
+    }
+
+    .hint-button:hover {
+      background: #d97706;
+    }
+
+    .hint-button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: #fbbf24;
+      animation: confetti-fall 3s linear forwards;
+    }
+
+    @keyframes confetti-fall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+      }
+    }
+  </style>
+</head>
+<body>
+    <div class="game-container">
+      <h1 class="game-title">🔍 Spot the Difference!</h1>
+      
+      <div class="level-info">
+        <h2 id="level-title">Level 1</h2>
+        <div class="timer" id="timer">Time: 45s</div>
+        <p style="margin: 8px 0 0 0; font-size: 14px; color: #666;">
+          Click on the differences you find in the right image!
+        </p>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-text" id="progress-text">Find 0 of 3 differences</div>
+        <div class="progress-bar-fill">
+          <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="images-container" id="images-container">
+        <!-- Images will be loaded here -->
+      </div>
+
+      <button class="hint-button" id="hint-button" onclick="showHint()">💡 Show Hint</button>
+    </div>
+
+  <!-- Level Complete Overlay -->
+  <div class="level-complete" id="level-complete">
+    <div class="level-complete-content">
+      <h2 id="complete-title">Level Complete!</h2>
+      <div class="stars" id="complete-stars">⭐⭐⭐</div>
+      <p id="complete-message">Great job finding all the differences!</p>
+      <button id="play-again-btn">🔁 Play Again</button>
+      <button id="next-level-btn">➡ Next Level</button>
+    </div>
+  </div>
+
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
+  <script>
+    // Game levels with increasing difficulty
+    const gameLevels = [
+      {
+        level: 1,
+        image1: 'images/farm-scene-1.jpg',
+        image2: 'images/farm-scene-2.jpg',
+        differences: [
+          { x: 20, y: 25, width: 40, height: 30 },
+          { x: 65, y: 60, width: 35, height: 25 },
+          { x: 45, y: 75, width: 30, height: 20 }
+        ],
+        timeLimit: 45
+      },
+      {
+        level: 2,
+        image1: 'images/forest-scene-1.jpg',
+        image2: 'images/forest-scene-2.jpg',
+        differences: [
+          { x: 15, y: 30, width: 45, height: 35 },
+          { x: 60, y: 55, width: 40, height: 30 },
+          { x: 30, y: 70, width: 35, height: 25 },
+          { x: 70, y: 80, width: 30, height: 20 }
+        ],
+        timeLimit: 45
+      },
+      {
+        level: 3,
+        image1: 'images/beach-scene-1.jpg',
+        image2: 'images/beach-scene-2.jpg',
+        differences: [
+          { x: 10, y: 20, width: 50, height: 40 },
+          { x: 55, y: 50, width: 45, height: 35 },
+          { x: 25, y: 65, width: 40, height: 30 },
+          { x: 65, y: 75, width: 35, height: 25 },
+          { x: 40, y: 85, width: 30, height: 20 }
+        ],
+        timeLimit: 45
+      },
+      {
+        level: 4,
+        image1: 'images/city-scene-1.jpg',
+        image2: 'images/city-scene-2.jpg',
+        differences: [
+          { x: 8, y: 15, width: 55, height: 45 },
+          { x: 50, y: 45, width: 50, height: 40 },
+          { x: 20, y: 60, width: 45, height: 35 },
+          { x: 60, y: 70, width: 40, height: 30 },
+          { x: 35, y: 80, width: 35, height: 25 },
+          { x: 70, y: 85, width: 30, height: 20 }
+        ],
+        timeLimit: 45
+      },
+      {
+        level: 5,
+        image1: 'images/space-scene-1.jpg',
+        image2: 'images/space-scene-2.jpg',
+        differences: [
+          { x: 5, y: 10, width: 60, height: 50 },
+          { x: 45, y: 40, width: 55, height: 45 },
+          { x: 15, y: 55, width: 50, height: 40 },
+          { x: 55, y: 65, width: 45, height: 35 },
+          { x: 30, y: 75, width: 40, height: 30 },
+          { x: 65, y: 80, width: 35, height: 25 },
+          { x: 40, y: 85, width: 30, height: 20 }
+        ],
+        timeLimit: 45
+      }
+    ];
+
+    let currentLevel = 0;
+    let foundDifferences = 0;
+    let totalDifferences = 0;
+    let timer = null;
+    let timeLeft = 45;
+    let hintsUsed = 0;
+    let startTime = 0;
+
+    // Initialize the game
+    function initGame() {
+      currentLevel = 0;
+      loadLevel(currentLevel);
+    }
+
+    // Load a specific level
+    function loadLevel(levelIndex) {
+      if (levelIndex >= gameLevels.length) {
+        // Game completed
+        showGameComplete();
+        return;
+      }
+
+      const level = gameLevels[levelIndex];
+      currentLevel = levelIndex;
+      foundDifferences = 0;
+      totalDifferences = level.differences.length;
+      timeLeft = level.timeLimit;
+      hintsUsed = 0;
+      startTime = Date.now();
+
+      // Update UI
+      document.getElementById('level-title').textContent = `Level ${level.level}`;
+      document.getElementById('timer').textContent = `Time: ${timeLeft}s`;
+      document.getElementById('progress-text').textContent = `Find 0 of ${totalDifferences} differences`;
+      document.getElementById('progress-fill').style.width = '0%';
+
+      // Load images
+      loadImages(level);
+
+      // Start timer
+      startTimer();
+
+      // Reset hint button
+      document.getElementById('hint-button').disabled = false;
+      document.getElementById('hint-button').textContent = '💡 Show Hint';
+    }
+
+    // Load images for the current level
+    function loadImages(level) {
+      const container = document.getElementById('images-container');
+      container.innerHTML = '';
+
+      // Create image frames
+      const frame1 = createImageFrame(level.image1, 'left');
+      const frame2 = createImageFrame(level.image2, 'right');
+
+      container.appendChild(frame1);
+      container.appendChild(frame2);
+
+      // Add difference spots to the right image after images are loaded
+      const rightImage = frame2.querySelector('img');
+      rightImage.onload = () => {
+        addDifferenceSpots(level.differences, frame2);
+      };
+      
+      // Fallback if image is already loaded
+      if (rightImage.complete) {
+        addDifferenceSpots(level.differences, frame2);
+      }
+    }
+
+    // Create an image frame
+    function createImageFrame(imageSrc, side) {
+      const frame = document.createElement('div');
+      frame.className = 'image-frame';
+      frame.id = `${side}-frame`;
+
+      const img = document.createElement('img');
+      img.src = imageSrc;
+      img.alt = `Image ${side}`;
+      img.onerror = () => {
+        // If image fails to load, create a placeholder
+        img.style.width = '300px';
+        img.style.height = '300px';
+        img.style.backgroundColor = side === 'left' ? '#e5f3ff' : '#fff0f0';
+        img.style.border = '2px dashed #ccc';
+        img.style.display = 'flex';
+        img.style.alignItems = 'center';
+        img.style.justifyContent = 'center';
+        img.style.fontSize = '24px';
+        img.style.color = '#666';
+        img.textContent = side === 'left' ? 'Original Image' : 'Find Differences';
+      };
+
+      frame.appendChild(img);
+      return frame;
+    }
+
+    // Add difference spots to the image
+    function addDifferenceSpots(differences, frame) {
+      differences.forEach((diff, index) => {
+        const spot = document.createElement('div');
+        spot.className = 'difference-spot';
+        spot.id = `diff-${index}`;
+        
+        // Position the spot using percentages of the 300x300 image
+        const x = (diff.x / 100) * 300;
+        const y = (diff.y / 100) * 300;
+        
+        // Ensure the spot is positioned correctly relative to the image
+        spot.style.position = 'absolute';
+        spot.style.left = `${x}px`;
+        spot.style.top = `${y}px`;
+        spot.style.width = `${diff.width}px`;
+        spot.style.height = `${diff.height}px`;
+        spot.style.zIndex = '10';
+        
+        // Add a subtle border to help visualize the clickable area (for debugging)
+        spot.style.border = '1px solid rgba(255, 0, 0, 0.3)';
+        spot.style.backgroundColor = 'rgba(255, 0, 0, 0.1)';
+        
+        // Debug: Log the position
+        console.log(`Difference ${index} placed at: x=${x}px, y=${y}px, w=${diff.width}px, h=${diff.height}px`);
+
+        spot.onclick = (e) => {
+          console.log('Difference spot clicked!', index, e);
+          findDifference(index);
+        };
+        frame.appendChild(spot);
+      });
+    }
+
+    // Handle finding a difference
+    function findDifference(index) {
+      const spot = document.getElementById(`diff-${index}`);
+      if (spot && !spot.classList.contains('found')) {
+        spot.classList.add('found');
+        foundDifferences++;
+        
+        // Update progress
+        updateProgress();
+        
+        // Check if level is complete
+        if (foundDifferences >= totalDifferences) {
+          completeLevel();
+        }
+      }
+    }
+
+    // Update progress bar
+    function updateProgress() {
+      const progress = (foundDifferences / totalDifferences) * 100;
+      document.getElementById('progress-fill').style.width = `${progress}%`;
+      document.getElementById('progress-text').textContent = `Find ${foundDifferences} of ${totalDifferences} differences`;
+    }
+
+    // Show hint
+    function showHint() {
+      if (hintsUsed < 2) {
+        hintsUsed++;
+        
+        // Find first unfound difference
+        for (let i = 0; i < totalDifferences; i++) {
+          const spot = document.getElementById(`diff-${i}`);
+          if (spot && !spot.classList.contains('found')) {
+            // Show a subtle hint by making the area slightly visible
+            spot.style.background = 'rgba(255, 255, 0, 0.1)';
+            spot.style.border = '1px dashed rgba(255, 255, 0, 0.3)';
+            
+            // Remove hint after 3 seconds
+            setTimeout(() => {
+              if (spot && !spot.classList.contains('found')) {
+                spot.style.background = 'transparent';
+                spot.style.border = 'none';
+              }
+            }, 3000);
+            break;
+          }
+        }
+        
+        if (hintsUsed >= 2) {
+          document.getElementById('hint-button').disabled = true;
+          document.getElementById('hint-button').textContent = '💡 No more hints';
+        }
+      }
+    }
+
+    // Start timer
+    function startTimer() {
+      if (timer) clearInterval(timer);
+      
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').textContent = `Time: ${timeLeft}s`;
+        
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          failLevel();
+        }
+      }, 1000);
+    }
+
+    // Complete level
+    function completeLevel() {
+      clearInterval(timer);
+      
+      const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+      const accuracy = foundDifferences / totalDifferences;
+      
+      // Calculate stars based on time and accuracy
+      let stars = 0;
+      if (accuracy >= 1.0) {
+        if (timeTaken <= timeLeft * 0.5) stars = 3;
+        else if (timeTaken <= timeLeft * 0.8) stars = 2;
+        else stars = 1;
+      }
+      
+      // Bonus star for not using hints
+      if (hintsUsed === 0) stars = Math.min(stars + 1, 3);
+      
+      GameCore.completeLevel({ starsOverride: stars });
+    }
+
+    // Fail level
+    function failLevel() {
+      clearInterval(timer);
+      GameCore.failLevel();
+    }
+
+    // Show confetti
+    function showConfetti() {
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.animationDelay = Math.random() * 3 + 's';
+        confetti.style.backgroundColor = ['#fbbf24', '#ef4444', '#10b981', '#8b5cf6', '#f59e0b'][Math.floor(Math.random() * 5)];
+        document.body.appendChild(confetti);
+        
+        setTimeout(() => {
+          if (confetti.parentNode) {
+            confetti.parentNode.removeChild(confetti);
+          }
+        }, 3000);
+      }
+    }
+
+    // Initialize GameCore
+    GameCore.init({
+      gameId: 'spot-the-difference',
+      gameName: 'Spot the Difference',
+      levels: gameLevels.map(level => ({ level: level.level, timeLimit: level.timeLimit })),
+      handlers: {
+        onStartLevel: function(idx) {
+          document.getElementById('level-complete').style.display = 'none';
+          loadLevel(idx);
+        },
+        onFailLevel: function() {
+          const title = document.getElementById('complete-title');
+          const stars = document.getElementById('complete-stars');
+          const message = document.getElementById('complete-message');
+          const nextBtn = document.getElementById('next-level-btn');
+          
+          title.textContent = `Time's Up!`;
+          stars.textContent = '☆☆☆';
+          message.textContent = 'You ran out of time. Try again!';
+          nextBtn.disabled = true;
+          nextBtn.textContent = '🔒 Earn 1+ star';
+          
+          document.getElementById('level-complete').style.display = 'flex';
+        },
+        onNextLevel: function(earnedStars, lvl) {
+          // Save to dashboard
+          try { 
+            addGameToUser('Spot the Difference', { level: lvl, stars: earnedStars }); 
+          } catch (e) {}
+          
+          // Show overlay
+          const title = document.getElementById('complete-title');
+          const stars = document.getElementById('complete-stars');
+          const message = document.getElementById('complete-message');
+          const nextBtn = document.getElementById('next-level-btn');
+          
+          title.textContent = `Level ${lvl} Complete!`;
+          const starCount = Math.max(0, Math.min(3, earnedStars || 0));
+          stars.textContent = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
+          message.textContent = `Great job finding all the differences! You earned ${starCount} stars!`;
+          nextBtn.disabled = !(starCount > 0);
+          nextBtn.textContent = starCount > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+          
+          document.getElementById('level-complete').style.display = 'flex';
+          
+          if (starCount > 0) {
+            showConfetti();
+          }
+        }
+      }
+    });
+
+    // Button event handlers
+    document.getElementById('play-again-btn').onclick = function() {
+      document.getElementById('level-complete').style.display = 'none';
+      GameCore.restartLevel();
+    };
+
+    document.getElementById('next-level-btn').onclick = function() {
+      if (!this.disabled) {
+        document.getElementById('level-complete').style.display = 'none';
+        GameCore.nextLevel();
+      }
+    };
+
+    // Start the game when page loads
+    window.onload = function() {
+      // Create placeholder images for demo
+      createPlaceholderImages();
+      initGame();
+    };
+
+    // Create placeholder images for demo purposes
+    function createPlaceholderImages() {
+      const scenes = [
+        { name: 'farm', colors: ['#8B4513', '#228B22', '#87CEEB'] },
+        { name: 'forest', colors: ['#228B22', '#8B4513', '#FFD700'] },
+        { name: 'beach', colors: ['#87CEEB', '#F4A460', '#FFD700'] },
+        { name: 'city', colors: ['#696969', '#87CEEB', '#FFD700'] },
+        { name: 'space', colors: ['#000080', '#FFD700', '#FF69B4'] }
+      ];
+
+      scenes.forEach((scene, index) => {
+        // Create canvas for image 1
+        const canvas1 = document.createElement('canvas');
+        canvas1.width = 300;
+        canvas1.height = 300;
+        const ctx1 = canvas1.getContext('2d');
+        
+        // Create canvas for image 2
+        const canvas2 = document.createElement('canvas');
+        canvas2.width = 300;
+        canvas2.height = 300;
+        const ctx2 = canvas2.getContext('2d');
+        
+        // Draw base scene
+        drawScene(ctx1, scene.colors, false);
+        drawScene(ctx2, scene.colors, true);
+        
+        // Convert to data URLs
+        const dataUrl1 = canvas1.toDataURL();
+        const dataUrl2 = canvas2.toDataURL();
+        
+        // Update game levels with generated images
+        if (gameLevels[index]) {
+          gameLevels[index].image1 = dataUrl1;
+          gameLevels[index].image2 = dataUrl2;
+        }
+      });
+    }
+
+    // Draw a simple scene
+    function drawScene(ctx, colors, isModified) {
+      const [color1, color2, color3] = colors;
+      
+      // Background
+      ctx.fillStyle = color1;
+      ctx.fillRect(0, 0, 300, 300);
+      
+      // Add some shapes
+      ctx.fillStyle = color2;
+      ctx.fillRect(50, 200, 100, 80);
+      ctx.fillRect(200, 150, 60, 60);
+      
+      ctx.fillStyle = color3;
+      ctx.beginPath();
+      ctx.arc(150, 100, 40, 0, 2 * Math.PI);
+      ctx.fill();
+      
+      if (isModified) {
+        // Add some differences
+        ctx.fillStyle = '#FF6B6B';
+        ctx.fillRect(80, 120, 30, 20);
+        ctx.fillRect(220, 80, 25, 25);
+      }
+    }
+  </script>
+</body>
+</html>

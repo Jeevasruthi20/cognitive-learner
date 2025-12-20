@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🧩 Maze Tracing Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Comic Sans MS', cursive;
+      background: #f5f5dc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    canvas { border: 6px solid #4CAF50; cursor: crosshair; }
+    #win-message {
+      position: absolute;
+      top: 20px;
+      background: yellowgreen;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 24px;
+      color: white;
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="win-message">🎉 You did it! Great job! 🎉</div>
+  <canvas id="maze" width="500" height="500"></canvas>
+
+  <script src="js/game-core.js"></script>
+  <script>
+    const canvas = document.getElementById('maze');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+
+    // Start and end areas
+    const startArea = { x: 20, y: 20, size: 60 };
+    const endArea = { x: 420, y: 420, size: 60 };
+
+    function drawStartEnd() {
+      // Start box
+      ctx.fillStyle = '#90ee90';
+      ctx.fillRect(startArea.x, startArea.y, startArea.size, startArea.size);
+      ctx.fillStyle = 'black';
+      ctx.font = 'bold 20px Comic Sans MS';
+      ctx.fillText("Start", startArea.x + 10, startArea.y + 35);
+
+      // End box
+      ctx.fillStyle = '#ffcccb';
+      ctx.fillRect(endArea.x, endArea.y, endArea.size, endArea.size);
+      ctx.fillStyle = 'black';
+      ctx.fillText("End", endArea.x + 15, endArea.y + 35);
+    }
+
+    function isInsideEndArea(x, y) {
+      return (
+        x >= endArea.x &&
+        x <= endArea.x + endArea.size &&
+        y >= endArea.y &&
+        y <= endArea.y + endArea.size
+      );
+    }
+
+    function bindEvents() {
+      canvas.addEventListener('mousedown', (e) => {
+        const { offsetX, offsetY } = e;
+        if (
+          offsetX >= startArea.x &&
+          offsetX <= startArea.x + startArea.size &&
+          offsetY >= startArea.y &&
+          offsetY <= startArea.y + startArea.size
+        ) {
+          drawing = true;
+          ctx.beginPath();
+          ctx.moveTo(offsetX, offsetY);
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!drawing) return;
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.strokeStyle = '#0000ff';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        if (isInsideEndArea(e.offsetX, e.offsetY)) {
+          document.getElementById('win-message').style.display = 'block';
+          drawing = false;
+          GameCore.completeLevel();
+        }
+      });
+
+      canvas.addEventListener('mouseup', () => { drawing = false; });
+      canvas.addEventListener('mouseleave', () => { drawing = false; });
+    }
+
+    function resetCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawStartEnd();
+      document.getElementById('win-message').style.display = 'none';
+    }
+
+    const backgrounds = [
+      'images/maze1.png',
+      'images/img-2.jpg',
+      'images/img-3.jpg'
+    ];
+
+    function applyBackgroundForLevel(index) {
+      const url = backgrounds[index] || backgrounds[0];
+      canvas.style.background = `url('${url}') no-repeat center/contain`;
+    }
+
+    GameCore.init({
+      gameId: 'maze',
+      gameName: 'Maze Tracing',
+      levels: [
+        { level: 1, timeLimit: 45 },
+        { level: 2, timeLimit: 45 },
+        { level: 3, timeLimit: 45 },
+        { level: 4, timeLimit: 45 },
+        { level: 5, timeLimit: 45 }
+      ],
+      handlers: {
+        onStartLevel: function (idx) { applyBackgroundForLevel(idx); resetCanvas(); bindEvents(); },
+        onFailLevel: function () { alert("⏳ Time's up! Try again."); resetCanvas(); },
+        onNextLevel: function (earnedStars) { if ((earnedStars||0)>0) GameCore.nextLevel(); }
+      }
+    });
+  </script>
+  <script src="game-init.js"></script>
+  <script src="session-timer.js"></script>
+</body>
+</html>

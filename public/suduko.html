@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>9x9 Sudoku Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #f4f6f7;
+    }
+
+    /* ---------------- Layout -----------------*/
+    .main-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 60px 80px;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    .game-container {
+      background:#fff;
+      padding:20px;
+      border-radius:12px;
+      box-shadow:0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    .rules-container {
+      position:absolute;
+      right:60px;
+      top:60px;
+      width:300px;
+      padding:20px;
+      background:#f9f9f9;
+      border-radius:12px;
+      box-shadow:0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    h1{
+      text-align:center;
+      margin-top:0;
+    }
+
+    .level-buttons{
+      text-align:center;
+      margin-bottom:20px;
+    }
+    
+
+    .level-buttons button{
+      margin:0 5px;
+      background:#00b894;
+      color:#fff;
+      border:none;
+      border-radius:6px;
+      padding:8px 15px;
+      cursor:pointer;
+    }
+
+    /* ---------------- Grid  -----------------*/
+    .sudoku-grid {
+      display:grid;
+      grid-template-columns:repeat(9,48px);
+      grid-template-rows:repeat(9,48px);
+      background:#000;
+      margin:0 auto;
+    }
+
+    .cell{
+      background:#fff;
+      width:48px;
+      height:48px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-sizing:border-box;
+      border:1px solid #000;
+    }
+
+    /* Block background colors */
+    .block-1,.block-3,.block-5,.block-7,.block-9 { background:#dcb46c; }
+    .block-2,.block-4,.block-6,.block-8          { background:#f7f1e2; }
+
+    /* Thick grid lines */
+    .cell:nth-child(9n+1){ border-left:3px solid #000; }
+    .cell:nth-child(9n)  { border-right:3px solid #000; }
+    .cell:nth-child(-n+9){ border-top:3px solid #000; }
+    
+
+    /* Thin grid lines inside blocks */
+    .cell:nth-child(3n)   { border-right:1px solid #000; }
+    .cell:nth-child(3n+1) { border-left :1px solid #000; }
+    /* thick bottom borders after row 3 and row 6  */
+.cell:nth-child(27),
+.cell:nth-child(54),
+.cell:nth-child(81) {
+  border-bottom: 3px solid #000;
+}
+
+
+    input[type="text"]{
+      width:100%;
+      height:100%;
+      text-align:center;
+      font-size:18px;
+      border:none;
+      background:transparent;
+      outline:none;
+    }
+
+    #result{ text-align:center; margin-top:10px; font-weight:bold;}
+
+    .star {
+      position:absolute;
+      color:gold;
+      font-size:24px;
+      animation:sparkle 1s ease-out forwards;
+      pointer-events:none;
+    }
+    #stars {
+  text-align: center;
+  font-size: 24px;
+  margin-bottom: 10px;
+  color: #f1c40f;
+}
+
+    @keyframes sparkle{
+      from{opacity:1; transform:translateY(0);}
+      to  {opacity:0; transform:translateY(-60px);}
+    }
+  </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+
+  <div class="game-container">
+    <h1>9x9 Sudoku</h1>
+    <div class="level-buttons">
+        <div id="stars">⭐⭐⭐</div>
+      <button onclick="loadLevel('easy')">Easy</button>
+      <button onclick="loadLevel('medium')">Medium</button>
+      <button onclick="loadLevel('hard')">Hard</button>
+    </div>
+    <div class="sudoku-grid" id="grid"></div>
+    <div style="text-align:center;">
+      <button onclick="checkResult()">Check Result</button>
+    </div>
+    <p id="result"></p>
+
+    <audio id="successSound" src="https://www.fesliyanstudios.com/play-mp3/387" preload="auto"></audio>
+    <audio id="errorSound" src="https://www.fesliyanstudios.com/play-mp3/6678" preload="auto"></audio>
+  </div>
+
+  <div class="rules-container">
+    <h2>Rules</h2>
+    <ul>
+      <li>Fill the grid with numbers 1–9.</li>
+      <li>Each number can appear only once per row.</li>
+      <li>Each number can appear only once per column.</li>
+      <li>Each 3×3 block must also contain 1–9 without repetition.</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  // (same JS from your working version) – you don’t need to change anything here
+  const levels={easy:[[[5,3,0,0,7,0,0,0,0],[6,0,0,1,9,5,0,0,0],[0,9,8,0,0,0,0,6,0],[8,0,0,0,6,0,0,0,3],[4,0,0,8,0,3,0,0,1],[7,0,0,0,2,0,0,0,6],[0,6,0,0,0,0,2,8,0],[0,0,0,4,1,9,0,0,5],[0,0,0,0,8,0,0,7,9]],[[0,7,0,0,2,0,0,5,0],[4,0,2,8,0,3,7,0,6],[0,0,8,0,0,0,0,0,0],[3,0,0,0,5,0,0,0,4],[0,5,0,6,0,8,0,1,0],[7,0,0,0,4,0,0,0,9],[0,0,0,0,0,0,5,0,0],[9,0,4,7,0,1,6,0,3],[0,1,0,0,9,0,0,7,0]],[[8,0,0,7,0,0,0,0,9],[0,4,0,0,5,0,0,2,0],[0,0,2,0,0,0,5,0,0],[4,0,0,6,0,2,0,0,3],[0,5,0,0,0,0,0,7,0],[2,0,0,9,0,5,0,0,8],[0,0,5,0,0,0,8,0,0],[0,6,0,0,1,0,0,9,0],[7,0,0,0,0,8,0,0,6]]],medium:[[[0,0,5,3,0,0,0,0,0],[8,0,0,0,0,0,0,2,0],[0,7,0,0,1,0,5,0,0],[4,0,0,0,0,5,3,0,0],[0,1,0,0,7,0,0,0,6],[0,0,3,2,0,0,0,8,0],[0,6,0,5,0,0,0,0,9],[0,0,4,0,0,0,0,3,0],[0,0,0,0,0,9,7,0,0]],[[0,2,0,6,0,8,0,0,0],[5,8,0,0,0,9,7,0,0],[0,0,0,0,4,0,0,0,0],[3,7,0,0,0,0,5,0,0],[6,0,0,0,0,0,0,0,4],[0,0,8,0,0,0,0,1,3],[0,0,1,0,0,0,0,0,6],[0,0,0,5,0,0,0,7,2],[0,0,0,0,0,6,0,0,0]],[[0,0,0,0,0,7,0,0,9],[1,0,0,0,0,0,0,0,0],[0,0,8,0,0,1,0,0,0],[0,0,0,2,0,0,6,0,0],[0,0,0,0,0,0,0,0,0],[0,6,5,0,0,8,0,0,0],[0,0,0,3,0,0,9,0,0],[0,0,0,0,7,0,0,0,1],[3,0,0,0,0,0,0,0,0]]],hard:[[[0,0,0,0,0,0,0,0,0],[0,0,0,3,0,0,0,0,1],[0,0,0,0,0,0,0,0,0],[0,7,0,0,2,0,0,0,0],[0,0,0,5,0,9,0,0,0],[0,0,0,0,8,0,0,4,0],[0,2,0,0,0,0,1,0,0],[0,0,0,0,0,4,0,0,0],[0,0,0,0,0,0,0,0,0]],[[0,0,0,0,0,0,0,0,0],[0,0,6,0,0,0,0,0,0],[0,0,0,2,0,0,0,0,0],[0,0,0,0,0,8,0,0,0],[0,0,0,0,7,0,0,0,0],[8,0,0,5,0,0,0,0,0],[0,0,0,0,0,0,0,2,0],[0,5,0,0,0,0,0,0,0],[0,0,0,0,0,9,0,0,0]],[[0,0,0,0,0,0,0,0,0],[0,9,0,0,0,0,0,0,2],[0,0,0,0,0,0,7,0,0],[0,0,0,0,0,0,0,0,3],[6,0,0,0,0,0,0,0,8],[2,0,0,0,0,0,0,0,0],[0,0,8,0,0,0,0,0,0],[1,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,6,0]]]};
+  function loadLevel(level){
+    currentLevel = level;
+    const puzzles = levels[level];
+    const puzzle  = puzzles[Math.floor(Math.random()*puzzles.length)];
+    renderGrid(puzzle);
+    document.getElementById("result").innerText="";
+    // reset stars and timer for the new puzzle
+    mistakeCount = 0;
+    updateStars();
+    levelStartTime = Date.now();
+  }
+
+  function renderGrid(gridData){
+    const gridEl=document.getElementById("grid");
+    gridEl.innerHTML="";
+    for(let r=0;r<9;r++){
+      for(let c=0;c<9;c++){
+        const cell=document.createElement("div");
+        cell.classList.add("cell");
+        const block = Math.floor(r/3)*3+Math.floor(c/3)+1;
+        cell.classList.add("block-"+block);
+        const input=document.createElement("input");
+        input.type="text";
+        input.maxLength=1;
+        input.value=gridData[r][c]!==0?gridData[r][c]:"";
+        input.disabled=gridData[r][c]!==0;
+        input.oninput = function(){ validateInput(r, c, this.value); };   
+        input.oninput = function() {
+   validateInput(r, c, this.value);
+};
+ 
+        cell.appendChild(input);
+        gridEl.appendChild(cell);
+      }
+    }
+  }
+
+  function checkResult(){
+    const inputs=document.querySelectorAll(".sudoku-grid input");
+    const grid=[];
+    for(let i=0;i<inputs.length;i++){
+      const v=inputs[i].value;
+      if(!/^[1-9]$/.test(v)){ document.getElementById("result").innerText="Use numbers 1–9 only."; playSound("errorSound"); return; }
+    }
+    for(let r=0;r<9;r++){ grid[r]=[]; for(let c=0;c<9;c++){ grid[r][c]=inputs[r*9+c].value; } }
+    for(let i=0;i<9;i++){
+      if(new Set(grid[i]).size!==9||new Set([grid[0][i],grid[1][i],grid[2][i],grid[3][i],grid[4][i],grid[5][i],grid[6][i],grid[7][i],grid[8][i]]).size!==9)
+        { document.getElementById("result").innerText="❌ Incorrect. Try again!"; playSound("errorSound"); return; }
+    }
+    for(let r=0;r<9;r+=3){
+      for(let c=0;c<9;c+=3){
+        const s=new Set();
+        for(let i=0;i<3;i++){ for(let j=0;j<3;j++){ s.add(grid[r+i][c+j]); } }
+        if(s.size!==9){ document.getElementById("result").innerText="❌ Incorrect. Try again!"; playSound("errorSound"); return; }
+      }
+    }
+    document.getElementById("result").innerText="✅ Correct!";
+    playSound("successSound");
+    showStars();
+    // compute stars and time, then save progress
+    const starsLeft = Math.max(0, 3 - mistakeCount);
+    const elapsedSec = Math.ceil((Date.now() - levelStartTime) / 1000);
+    saveGameProgress(starsLeft, elapsedSec);
+  }
+
+  function playSound(id){ const s=document.getElementById(id); s.currentTime=0; s.play(); }
+  function showStars(){
+    for(let i=0;i<30;i++){
+      const star=document.createElement("div");
+      star.className="star"; star.innerHTML="★";
+      star.style.left = `${Math.random()*800}px`;
+      star.style.top = `${Math.random()*500}px`;
+      document.body.appendChild(star);
+      setTimeout(()=>star.remove(),1000);
+    }
+  }
+let currentLevel = 'easy';
+let mistakeCount = 0;
+let levelStartTime = 0;
+const levelNumberMap = { easy: 1, medium: 2, hard: 3 };
+
+function updateStars() {
+  const starEl = document.getElementById("stars");
+  const starsLeft = 3 - mistakeCount;
+  starEl.innerText = "⭐".repeat(starsLeft);
+}
+
+// validate number in row/column/block
+function validateInput(r, c, value) {
+  // convert input values to grid array
+  const inputs = document.querySelectorAll(".sudoku-grid input");
+  let grid = Array.from({ length: 9 }, () => Array(9).fill(""));
+  for (let i = 0; i < inputs.length; i++) {
+    grid[Math.floor(i / 9)][i % 9] = inputs[i].value;
+  }
+
+  // if value is empty, reset color and return
+  if (value === "") {
+    inputs[r * 9 + c].parentNode.style.background = "";
+    return;
+  }
+
+  // check row / column / block
+  for (let i = 0; i < 9; i++) {
+    if (i !== c && grid[r][i] === value)   return triggerError(r, c);
+    if (i !== r && grid[i][c] === value)   return triggerError(r, c);
+  }
+  // block
+  const br = Math.floor(r / 3) * 3;
+  const bc = Math.floor(c / 3) * 3;
+  for (let i = br; i < br + 3; i++) {
+    for (let j = bc; j < bc + 3; j++) {
+      if (i !== r || j !== c) {
+        if (grid[i][j] === value) return triggerError(r, c);
+      }
+    }
+  }
+
+  // valid → reset background if previously red
+  inputs[r * 9 + c].parentNode.style.background = "";
+}
+
+// when invalid value
+function triggerError(r, c) {
+  const inputs = document.querySelectorAll(".sudoku-grid input");
+  inputs[r * 9 + c].parentNode.style.background = "#ffaaaa";
+  mistakeCount++;
+  if (mistakeCount >= 3) {
+    // reset puzzle after 3 errors
+    mistakeCount = 0;
+    updateStars();
+    loadLevel(currentLevel);
+  } else {
+    updateStars();
+  }
+}
+
+  loadLevel('easy');
+  updateStars();
+  
+  // add game to user's played games once when page loads
+  addGameToUser();
+  
+  // Save Sudoku progress to dashboard (uses existing /game endpoint)
+  function saveGameProgress(starsEarned, bestTimeSec) {
+    const userId = localStorage.getItem('userId');
+    const token = localStorage.getItem('token');
+    if (!userId || !token) {
+      console.log('User not logged in, skipping progress save');
+      return;
+    }
+  
+    const payload = {
+      gameName: 'Sudoku',
+      level: levelNumberMap[currentLevel] || 1,
+      stars: Math.max(0, Math.min(5, Number(starsEarned || 0))),
+      bestTimeSec: Number(bestTimeSec) || null
+    };
+  
+    fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+      console.log('Sudoku progress saved:', data);
+      // notify dashboard to refresh
+      window.dispatchEvent(new CustomEvent('gameCompleted', {
+        detail: { gameName: 'Sudoku', level: payload.level }
+      }));
+      localStorage.setItem('gameCompleted', 'true');
+    })
+    .catch(err => console.error('Error saving Sudoku progress:', err));
+  }
+  
+  // Add Sudoku to user's played games list
+  function addGameToUser() {
+    const userId = localStorage.getItem('userId');
+    const token = localStorage.getItem('token');
+    if (!userId || !token) return;
+  
+    fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ gameName: 'Sudoku' })
+    })
+    .then(r => r.json())
+    .then(d => console.log('Sudoku added to gamesPlayed'))
+    .catch(e => console.error('Error adding Sudoku to user:', e));
+  }
+</script>
+</body>
+</html>

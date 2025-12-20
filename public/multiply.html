@@ -62,7 +62,7 @@
 
   <button id="start-button">🔊 Start Counting</button>
   <button id="restart" style="display:none;">🔁 Restart</button>
-
+  <script src="js/game-core.js"></script>
   <script>
     const numberDisplay = document.getElementById("number-display");
     const emojiDisplay = document.getElementById("emoji-display");
@@ -72,12 +72,11 @@
     const emoji = "🍎";
     let current = 1;
     let interval;
+    let endNumber = 10;
+    let paceMs = 3000;
 
     function speakNumber(n) {
-      if (!('speechSynthesis' in window)) {
-        alert("Speech not supported in your browser.");
-        return;
-      }
+      if (!('speechSynthesis' in window)) return;
       const utterance = new SpeechSynthesisUtterance(`This is number ${n}`);
       utterance.lang = "en-US";
       utterance.rate = 0.8;
@@ -91,75 +90,58 @@
       speakNumber(n);
     }
 
-    function startCounting() {
+    function runCounting() {
       current = 1;
       showNumber(current);
       restartButton.style.display = "none";
       startButton.disabled = true;
 
+      clearInterval(interval);
       interval = setInterval(() => {
         current++;
-        if (current > 10) {
+        if (current > endNumber) {
           clearInterval(interval);
           restartButton.style.display = "inline-block";
           startButton.disabled = false;
+          GameCore.completeLevel({ reached: endNumber });
           return;
         }
         showNumber(current);
-      }, 3000); // every 3 seconds
+      }, paceMs);
     }
 
-    startButton.addEventListener("click", startCounting);
+    startButton.addEventListener("click", function () {
+      GameCore.startLevel(GameCore.getCurrentLevelIndex());
+    });
     restartButton.addEventListener("click", () => {
       window.speechSynthesis.cancel();
-      startCounting();
+      GameCore.startLevel(GameCore.getCurrentLevelIndex());
     });
-  
-  function addGameToUser(gameName) {
-  const userId = localStorage.getItem('userId');
-  const token = localStorage.getItem('token');
-  if (!userId || !token) return;
 
-  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ gameName })
-  })
-  .then(res => res.json())
-  .then(data => console.log('Game added:', data))
-  .catch(err => console.error('Error saving game:', err));
-}
-addGameToUser("Attention Game");
-
-    // Start the game for the first time
-    startGame();
-  </script>
-  <script>
-    setTimeout(() => {
-  gameOver = true;
-  clearInterval(interval);
-  scoreBar.textContent = `Game Over! Final Score: ${score}`;
-
-  const msg = document.createElement('div');
-  msg.className = 'message';
-  msg.innerHTML = `
-    <div>Game Over! Final Score: ${score}</div>
-    <button id="play-again-btn">Play Again</button>
-  `;
-  gameContainer.appendChild(msg);
-
-  document.getElementById('play-again-btn').onclick = () => {
-    startGame();
-  };
-
-  // ✅ Only record the game after the game ends
-  addGameToUser("Attention Game");
-
-}, GAME_DURATION);
-
+    GameCore.init({
+      gameId: "counting",
+      gameName: "Counting 1–10",
+      levels: [
+        { level: 1, endNumber: 5, paceMs: 3000, timeLimit: 45 },
+        { level: 2, endNumber: 10, paceMs: 2500, timeLimit: 45 },
+        { level: 3, endNumber: 15, paceMs: 2000, timeLimit: 45 },
+        { level: 4, endNumber: 20, paceMs: 1700, timeLimit: 45 },
+        { level: 5, endNumber: 25, paceMs: 1500, timeLimit: 45 }
+      ],
+      handlers: {
+        onStartLevel: function (index, def) {
+          endNumber = def.endNumber;
+          paceMs = def.paceMs;
+          runCounting();
+        },
+        onFailLevel: function () {
+          alert("⏳ Time's up! Try again.");
+        },
+        onNextLevel: function () {
+          GameCore.nextLevel();
+        }
+      }
+    });
   </script>
 </body>
 </html>

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spot the Difference – Kids (5–7)</title>
+  <style>
+    :root{
+      --bg:#f7f9ff;
+      --card:#ffffff;
+      --accent:#6c63ff;
+      --good:#24a148;
+      --warn:#ffb300;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; 
+      font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial; 
+      background:var(--bg); 
+      color:#222;
+      min-height:100vh; 
+      padding:16px;
+    }
+    
+    .app{
+      max-width:1100px; 
+      width:100%; 
+      margin:0 auto;
+    }
+    
+    .hero{
+      background:linear-gradient(135deg,#e7eaff, #fff); 
+      border-radius:24px; 
+      padding:18px 20px; 
+      box-shadow:0 8px 24px rgba(0,0,0,.08);
+      display:flex; 
+      align-items:center; 
+      justify-content:space-between; 
+      gap:12px; 
+      flex-wrap:wrap;
+      margin-bottom:20px;
+    }
+    
+    .hero h1{
+      font-size:clamp(20px,4vw,32px); 
+      margin:0;
+      color:#333;
+    }
+    
+    .hero p{
+      margin:4px 0 0; 
+      font-size:clamp(14px,2.5vw,18px);
+      color:#666;
+    }
+    
+    .controls{
+      display:flex; 
+      gap:10px; 
+      align-items:center; 
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    
+    button{
+      border:0; 
+      padding:12px 18px; 
+      border-radius:999px; 
+      background:var(--accent); 
+      color:#fff; 
+      font-weight:700;
+      box-shadow:0 4px 14px rgba(108,99,255,.35); 
+      cursor:pointer; 
+      font-size:clamp(14px,2.5vw,16px);
+      transition:all 0.3s ease;
+      min-width:80px;
+    }
+    
+    button:hover{
+      transform:translateY(-2px);
+      box-shadow:0 6px 20px rgba(108,99,255,.4);
+    }
+    
+    button.secondary{
+      background:#e9e7ff; 
+      color:#3e37ff; 
+      box-shadow:none;
+    }
+    
+    button.secondary:hover{
+      background:#d8d4ff;
+      transform:translateY(-2px);
+    }
+    
+    .board{
+      background:var(--card); 
+      border-radius:24px; 
+      padding:18px; 
+      box-shadow:0 10px 30px rgba(0,0,0,.08);
+    }
+    
+    .grid{
+      display:grid; 
+      grid-template-columns:1fr; 
+      gap:18px;
+    }
+    
+    @media (min-width:860px){
+      .grid{
+        grid-template-columns:1fr 1fr;
+      }
+    }
+    
+    .sceneWrap{
+      position:relative; 
+      border:5px solid #ffd2e1; 
+      border-radius:18px; 
+      overflow:hidden;
+      background:#fff;
+    }
+    
+    .sceneTitle{
+      position:absolute; 
+      inset:auto 0 0 0; 
+      background:rgba(0,0,0,.05); 
+      padding:8px 12px; 
+      font-weight:700; 
+      text-align:center;
+      font-size:clamp(14px,2.5vw,16px);
+      color:#333;
+    }
+    
+    svg{
+      display:block; 
+      width:100%; 
+      height:auto; 
+      background:#cfe8ff;
+      min-height:300px;
+    }
+    
+    @media (max-width:600px){
+      svg{
+        min-height:250px;
+      }
+    }
+
+    .progress{
+      margin-top:16px; 
+      background:#ecebff; 
+      border-radius:999px; 
+      height:20px; 
+      overflow:hidden;
+    }
+    
+    .bar{
+      height:100%; 
+      width:0; 
+      background:linear-gradient(90deg,#6c63ff,#00d4ff); 
+      transition:width .3s ease;
+      border-radius:999px;
+    }
+
+    .foundMark{
+      stroke:#00b341; 
+      stroke-width:4; 
+      fill:rgba(0,179,65,.15); 
+      filter:drop-shadow(0 2px 2px rgba(0,0,0,.1));
+    }
+    
+    .hotspot{
+      cursor:pointer; 
+      fill:rgba(255, 0, 0, 0.1); /* Make hotspots slightly visible for debugging */
+      transition:fill 0.2s ease;
+      stroke: rgba(255, 0, 0, 0.3);
+      stroke-width: 1;
+    }
+    
+    .hotspot:hover{
+      fill:rgba(108,99,255,0.3);
+      stroke: rgba(108,99,255,0.8);
+    }
+    
+    /* Make hotspots more visible on mobile */
+    @media (max-width: 600px) {
+      .hotspot {
+        fill: rgba(255, 0, 0, 0.15);
+        stroke: rgba(255, 0, 0, 0.5);
+        stroke-width: 2;
+      }
+    }
+
+    .win{
+      display:none; 
+      margin-top:16px; 
+      padding:16px; 
+      border-radius:14px; 
+      background:#eafff0; 
+      color:#0f6f3e; 
+      font-weight:800;
+      text-align:center; 
+      font-size:clamp(18px,3vw,20px);
+      animation:fadeIn 0.5s ease;
+    }
+    
+    .win.show{
+      display:block;
+    }
+    
+    @keyframes fadeIn{
+      from{opacity:0; transform:translateY(10px);}
+      to{opacity:1; transform:translateY(0);}
+    }
+
+    /* Status display */
+    #status{
+      margin-top:12px; 
+      font-weight:700;
+      font-size:clamp(16px,2.5vw,18px);
+      text-align:center;
+      color:#333;
+    }
+
+    /* Confetti */
+    .confetti{
+      position:fixed; 
+      inset:0; 
+      pointer-events:none;
+      z-index:1000;
+    }
+    
+    .piece{
+      position:absolute; 
+      width:10px; 
+      height:14px; 
+      animation:fall 1.8s linear forwards; 
+      opacity:.9;
+    }
+    
+    @keyframes fall{
+      to{
+        transform:translateY(110vh) rotate(360deg); 
+        opacity:.95;
+      }
+    }
+    
+    /* Mobile optimizations */
+    @media (max-width:600px){
+      body{
+        padding:12px;
+      }
+      
+      .hero{
+        padding:16px;
+        text-align:center;
+        justify-content:center;
+      }
+      
+      .controls{
+        justify-content:center;
+        width:100%;
+      }
+      
+      button{
+        padding:14px 20px;
+        font-size:16px;
+        min-width:100px;
+      }
+      
+      .board{
+        padding:16px;
+      }
+      
+      .sceneWrap{
+        border-width:3px;
+      }
+      
+      .sceneTitle{
+        padding:6px 10px;
+        font-size:14px;
+      }
+    }
+    
+    /* Tablet optimizations */
+    @media (min-width:601px) and (max-width:859px){
+      .hero{
+        flex-direction:column;
+        text-align:center;
+      }
+      
+      .controls{
+        justify-content:center;
+      }
+    }
+    
+    /* Accessibility improvements */
+    .hotspot:focus{
+      outline:2px solid var(--accent);
+      outline-offset:2px;
+    }
+    
+    button:focus{
+      outline:2px solid #fff;
+      outline-offset:2px;
+    }
+    
+    /* High contrast mode support */
+    @media (prefers-contrast: high){
+      .foundMark{
+        stroke:#000;
+        fill:rgba(0,0,0,0.3);
+      }
+      
+      .hotspot:hover{
+        fill:rgba(0,0,0,0.2);
+      }
+    }
+    
+    /* Reduced motion support */
+    @media (prefers-reduced-motion: reduce){
+      .bar{
+        transition:none;
+      }
+      
+      button:hover{
+        transform:none;
+      }
+      
+      .win{
+        animation:none;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <div>
+      <h1>🕵️‍♀️ Spot the Difference!</h1>
+      <p>For kids aged 5–7. Find <strong id="totalDiff">6</strong> differences between the pictures.</p>
+    </div>
+    <div class="controls">
+      <button id="hintBtn" class="secondary" aria-label="Show a hint">💡 Hint</button>
+      <button id="resetBtn" aria-label="Start again">🔄 Reset</button>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="grid">
+      <!-- LEFT: Original scene -->
+      <div class="sceneWrap">
+        <div class="sceneTitle">Picture A</div>
+        <svg viewBox="0 0 420 320" aria-label="Original scene">
+          <!-- sky is bg color from CSS -->
+          <!-- Sun (yellow) -->
+          <g>
+            <circle cx="70" cy="70" r="28" fill="#ffd34e"/>
+            <g stroke="#ffd34e" stroke-width="6">
+              <line x1="70" y1="30" x2="70" y2="10"/>
+              <line x1="70" y1="110" x2="70" y2="130"/>
+              <line x1="30" y1="70" x2="10" y2="70"/>
+              <line x1="110" y1="70" x2="130" y2="70"/>
+              <line x1="45" y1="45" x2="30" y2="30"/>
+              <line x1="95" y1="95" x2="110" y2="110"/>
+              <line x1="95" y1="45" x2="110" y2="30"/>
+              <line x1="45" y1="95" x2="30" y2="110"/>
+            </g>
+          </g>
+          <!-- Cloud -->
+          <g fill="#fff">
+            <ellipse cx="310" cy="65" rx="50" ry="22"/>
+            <ellipse cx="280" cy="70" rx="25" ry="18"/>
+            <ellipse cx="340" cy="70" rx="25" ry="18"/>
+          </g>
+          <!-- Ground -->
+          <rect x="0" y="260" width="420" height="60" fill="#b9f5a8"/>
+          <!-- House -->
+          <rect x="150" y="170" width="120" height="90" fill="#ffd1dc" stroke="#dba5b1" stroke-width="3"/>
+          <polygon points="150,170 210,130 270,170" fill="#f77676" stroke="#d25a5a" stroke-width="3"/>
+          <!-- Chimney -->
+          <rect x="242" y="135" width="16" height="22" fill="#c06060"/>
+          <!-- Window with cross -->
+          <rect x="170" y="190" width="40" height="35" fill="#bde3ff" stroke="#6aa9e9" stroke-width="3"/>
+          <line x1="170" y1="207.5" x2="210" y2="207.5" stroke="#6aa9e9" stroke-width="3"/>
+          <line x1="190" y1="190" x2="190" y2="225" stroke="#6aa9e9" stroke-width="3"/>
+          <!-- Door with knob right -->
+          <rect x="220" y="190" width="40" height="70" fill="#a97cff" stroke="#6b4be8" stroke-width="3"/>
+          <circle cx="253" cy="225" r="3.5" fill="#fff"/>
+          
+          <!-- Tree with 3 apples (red) -->
+          <rect x="70" y="190" width="18" height="60" fill="#8b5a2b"/>
+          <circle cx="79" cy="170" r="35" fill="#58c26b"/>
+          <circle cx="64" cy="170" r="6" fill="#e74c3c"/>
+          <circle cx="92" cy="155" r="6" fill="#e74c3c"/>
+          <circle cx="94" cy="185" r="6" fill="#e74c3c"/>
+
+          <!-- Flowers -->
+          <g>
+            <circle cx="330" cy="285" r="6" fill="#ff6fb5"/>
+            <circle cx="345" cy="285" r="6" fill="#ff6fb5"/>
+            <circle cx="360" cy="285" r="6" fill="#ff6fb5"/>
+            <rect x="329" y="285" width="2" height="18" fill="#2e8b57"/>
+            <rect x="344" y="285" width="2" height="18" fill="#2e8b57"/>
+            <rect x="359" y="285" width="2" height="18" fill="#2e8b57"/>
+          </g>
+          
+          <!-- Bird (V shape) -->
+          <path d="M260 110 q10 -10 20 0" stroke="#333" stroke-width="3" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- RIGHT: Changed scene (6 differences) -->
+      <div class="sceneWrap" id="rightWrap">
+        <div class="sceneTitle">Picture B</div>
+        <svg id="rightSVG" viewBox="0 0 420 320" aria-label="Changed scene (find differences)">
+          <!-- Sun (orange) and missing one ray -->
+          <g>
+            <circle cx="70" cy="70" r="28" fill="#ffb24e"/>
+            <g stroke="#ffb24e" stroke-width="6">
+              <line x1="70" y1="30" x2="70" y2="10"/>
+              <!-- MISSING the bottom ray here compared to Picture A -->
+              <line x1="30" y1="70" x2="10" y2="70"/>
+              <line x1="110" y1="70" x2="130" y2="70"/>
+              <line x1="45" y1="45" x2="30" y2="30"/>
+              <line x1="95" y1="95" x2="110" y2="110"/>
+              <line x1="95" y1="45" x2="110" y2="30"/>
+              <line x1="45" y1="95" x2="30" y2="110"/>
+            </g>
+          </g>
+          <!-- Cloud (same) -->
+          <g fill="#fff">
+            <ellipse cx="310" cy="65" rx="50" ry="22"/>
+            <ellipse cx="280" cy="70" rx="25" ry="18"/>
+            <ellipse cx="340" cy="70" rx="25" ry="18"/>
+          </g>
+          <!-- Ground -->
+          <rect x="0" y="260" width="420" height="60" fill="#b9f5a8"/>
+          <!-- House with different roof (purple) and NO chimney -->
+          <rect x="150" y="170" width="120" height="90" fill="#ffd1dc" stroke="#dba5b1" stroke-width="3"/>
+          <polygon points="150,170 210,130 270,170" fill="#8f7cff" stroke="#6b4be8" stroke-width="3"/>
+          <!-- Chimney intentionally removed -->
+          <!-- Window WITHOUT cross -->
+          <rect x="170" y="190" width="40" height="35" fill="#bde3ff" stroke="#6aa9e9" stroke-width="3"/>
+          <!-- Door with knob LEFT and different color -->
+          <rect x="220" y="190" width="40" height="70" fill="#ff9aa2" stroke="#e06a74" stroke-width="3"/>
+          <circle cx="226" cy="225" r="3.5" fill="#fff"/>
+          
+          <!-- Tree with one apple changed to GREEN and one missing -->
+          <rect x="70" y="190" width="18" height="60" fill="#8b5a2b"/>
+          <circle cx="79" cy="170" r="35" fill="#58c26b"/>
+          <circle cx="64" cy="170" r="6" fill="#e74c3c"/>
+          <!-- middle apple turned GREEN -->
+          <circle cx="92" cy="155" r="6" fill="#8bdc65"/>
+          <!-- bottom-right apple REMOVED -->
+
+          <!-- Flowers: one extra flower at the end -->
+          <g>
+            <circle cx="330" cy="285" r="6" fill="#ff6fb5"/>
+            <circle cx="345" cy="285" r="6" fill="#ff6fb5"/>
+            <circle cx="360" cy="285" r="6" fill="#ff6fb5"/>
+            <circle cx="375" cy="285" r="6" fill="#ff6fb5"/>
+            <rect x="329" y="285" width="2" height="18" fill="#2e8b57"/>
+            <rect x="344" y="285" width="2" height="18" fill="#2e8b57"/>
+            <rect x="359" y="285" width="2" height="18" fill="#2e8b57"/>
+            <rect x="374" y="285" width="2" height="18" fill="#2e8b57"/>
+          </g>
+          
+          <!-- Bird REMOVED in this picture -->
+
+          <!-- Click Hotspots (invisible) -->
+          <g id="hotspots">
+            <!-- 1: Sun missing ray/color change -->
+            <circle class="hotspot" data-id="0" cx="70" cy="70" r="40" tabindex="0" role="button" aria-label="Sun difference"></circle>
+            <!-- 2: No chimney -->
+            <circle class="hotspot" data-id="1" cx="250" cy="140" r="20" tabindex="0" role="button" aria-label="Missing chimney"></circle>
+            <!-- 3: Window cross missing -->
+            <circle class="hotspot" data-id="2" cx="190" cy="207" r="25" tabindex="0" role="button" aria-label="Window cross missing"></circle>
+            <!-- 4: Door color/knob swapped -->
+            <circle class="hotspot" data-id="3" cx="240" cy="225" r="25" tabindex="0" role="button" aria-label="Door difference"></circle>
+            <!-- 5: Apple changed / missing -->
+            <circle class="hotspot" data-id="4" cx="92" cy="155" r="22" tabindex="0" role="button" aria-label="Apple difference"></circle>
+            <!-- 6: Extra flower at end -->
+            <circle class="hotspot" data-id="5" cx="375" cy="285" r="25" tabindex="0" role="button" aria-label="Extra flower"></circle>
+          </g>
+
+          <!-- Found markers go here -->
+          <g id="marks"></g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="progress" aria-label="Progress bar">
+      <div class="bar" id="bar"></div>
+    </div>
+    <div id="status">Found: <span id="foundCount">0</span> / <span id="totalCount">6</span></div>
+    <div id="win" class="win" role="status">🎉 Well done! You found all the differences!</div>
+  </div>
+</div>
+
+<canvas class="confetti" id="confetti"></canvas>
+
+<script>
+  (function(){
+    const total = 6;
+    const found = new Set();
+    const bar = document.getElementById('bar');
+    const foundCount = document.getElementById('foundCount');
+    const totalCount = document.getElementById('totalCount');
+    const totalDiff = document.getElementById('totalDiff');
+    const win = document.getElementById('win');
+    const rightSVG = document.getElementById('rightSVG');
+    const marks = document.getElementById('marks');
+    const hintBtn = document.getElementById('hintBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const confetti = document.getElementById('confetti');
+
+    totalCount.textContent = total;
+    totalDiff.textContent = total;
+
+    // Create confetti pieces (simple)
+    function celebrate(){
+      const ctx = confetti.getContext('2d');
+      confetti.width = window.innerWidth; 
+      confetti.height = window.innerHeight;
+      
+      const pieces = Array.from({length: 80}, (_,i)=>({
+        x: Math.random()*confetti.width,
+        y: -10 - Math.random()*200,
+        r: 6+Math.random()*6,
+        vy: 2+Math.random()*3,
+        vx: (Math.random()-.5)*2,
+      }));
+      
+      let t=0;
+      function step(){
+        ctx.clearRect(0,0,confetti.width,confetti.height);
+        pieces.forEach(p=>{
+          p.x+=p.vx; 
+          p.y+=p.vy; 
+          ctx.fillStyle = `hsl(${(t+p.x)%360},90%,60%)`; 
+          ctx.beginPath(); 
+          ctx.arc(p.x,p.y,p.r,0,Math.PI*2); 
+          ctx.fill();
+        });
+        t+=2; 
+        if(t<180) requestAnimationFrame(step); 
+        else ctx.clearRect(0,0,confetti.width,confetti.height);
+      }
+      step();
+    }
+
+    function updateUI(){
+      foundCount.textContent = found.size;
+      bar.style.width = (found.size/total*100) + '%';
+      if(found.size === total){
+        win.classList.add('show');
+        celebrate();
+      }
+    }
+
+    function mark(cx, cy){
+      const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('cx', cx); 
+      c.setAttribute('cy', cy); 
+      c.setAttribute('r', 24);
+      c.setAttribute('class','foundMark');
+      marks.appendChild(c);
+    }
+
+    // Handle clicks on hotspots
+    rightSVG.addEventListener('click', (e)=>{
+      const target = e.target;
+      if(!target.classList.contains('hotspot')) return;
+      const id = target.getAttribute('data-id');
+      if(found.has(id)) return;
+      found.add(id);
+      mark(target.getAttribute('cx'), target.getAttribute('cy'));
+      updateUI();
+    });
+
+    // Handle keyboard navigation for accessibility
+    rightSVG.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        const target = e.target;
+        if(!target.classList.contains('hotspot')) return;
+        const id = target.getAttribute('data-id');
+        if(found.has(id)) return;
+        found.add(id);
+        mark(target.getAttribute('cx'), target.getAttribute('cy'));
+        updateUI();
+      }
+    });
+
+    // Hint reveals one unfound hotspot briefly
+    hintBtn.addEventListener('click', ()=>{
+      const hs = Array.from(rightSVG.querySelectorAll('.hotspot'));
+      const remaining = hs.filter(h=>!found.has(h.getAttribute('data-id')));
+      if(remaining.length===0) return;
+      const show = remaining[Math.floor(Math.random()*remaining.length)];
+      const glow = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      glow.setAttribute('cx', show.getAttribute('cx'));
+      glow.setAttribute('cy', show.getAttribute('cy'));
+      glow.setAttribute('r', 30);
+      glow.setAttribute('stroke', '#ffb300');
+      glow.setAttribute('stroke-width', '6');
+      glow.setAttribute('fill', 'rgba(255,179,0,.15)');
+      glow.style.opacity = '0.95';
+      marks.appendChild(glow);
+      setTimeout(()=>{glow.remove();}, 900);
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      found.clear();
+      marks.innerHTML = '';
+      win.classList.remove('show');
+      updateUI();
+    });
+
+    // Touch support for mobile devices
+    let touchStartX, touchStartY;
+    rightSVG.addEventListener('touchstart', (e)=>{
+      e.preventDefault(); // Prevent default touch behavior
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    });
+
+    rightSVG.addEventListener('touchend', (e)=>{
+      e.preventDefault(); // Prevent default touch behavior
+      if(!touchStartX || !touchStartY) return;
+      
+      const touch = e.changedTouches[0];
+      const deltaX = Math.abs(touch.clientX - touchStartX);
+      const deltaY = Math.abs(touch.clientY - touchStartY);
+      
+      // Only trigger if it's a tap (not a swipe)
+      if(deltaX < 15 && deltaY < 15){
+        // Get the touch position relative to the SVG
+        const rect = rightSVG.getBoundingClientRect();
+        const touchX = touch.clientX - rect.left;
+        const touchY = touch.clientY - rect.top;
+        
+        // Convert to SVG coordinates
+        const svgPoint = rightSVG.createSVGPoint();
+        svgPoint.x = touchX;
+        svgPoint.y = touchY;
+        const ctm = rightSVG.getScreenCTM().inverse();
+        const svgCoords = svgPoint.matrixTransform(ctm);
+        
+        // Check if touch is within any hotspot
+        const hotspots = rightSVG.querySelectorAll('.hotspot');
+        console.log('Touch detected at SVG coordinates:', svgCoords.x, svgCoords.y);
+        console.log('Found', hotspots.length, 'hotspots');
+        
+        hotspots.forEach(hotspot => {
+          const cx = parseFloat(hotspot.getAttribute('cx'));
+          const cy = parseFloat(hotspot.getAttribute('cy'));
+          const r = parseFloat(hotspot.getAttribute('r'));
+          
+          const distance = Math.sqrt(
+            Math.pow(svgCoords.x - cx, 2) + Math.pow(svgCoords.y - cy, 2)
+          );
+          
+          console.log('Hotspot', hotspot.getAttribute('data-id'), 'at', cx, cy, 'distance:', distance, 'radius:', r);
+          
+          if(distance <= r){
+            const id = hotspot.getAttribute('data-id');
+            console.log('Touch within hotspot', id, '!');
+            if(!found.has(id)){
+              found.add(id);
+              mark(cx, cy);
+              updateUI();
+              
+              // Add visual feedback
+              hotspot.style.fill = 'rgba(0, 255, 0, 0.3)';
+              setTimeout(() => {
+                hotspot.style.fill = 'rgba(255, 0, 0, 0.1)';
+              }, 500);
+            }
+          }
+        });
+      }
+      
+      touchStartX = null;
+      touchStartY = null;
+    });
+
+    // Handle window resize for confetti
+    window.addEventListener('resize', ()=>{
+      if(confetti.width !== window.innerWidth || confetti.height !== window.innerHeight){
+        confetti.width = window.innerWidth;
+        confetti.height = window.innerHeight;
+      }
+    });
+
+    updateUI();
+  })();
+</script>
+</body>
+</html>

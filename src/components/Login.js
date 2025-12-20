@@ -20,6 +20,8 @@ const Login = () => {
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('userId', res.data.userId);
       localStorage.setItem('user', JSON.stringify(res.data.user)); // Optional, if backend sends user object
+      // Reset session start on login
+      localStorage.setItem('sessionStartMs', String(Date.now()));
 
       // ✅ Redirect to homepage instead of dashboard
       navigate('/');

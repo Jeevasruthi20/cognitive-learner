@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title🎨 Guess the Color</title>
+  <title>🎨 Guess the Color</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <style>
     body {
@@ -11,12 +11,7 @@
       text-align: center;
       padding: 20px;
     }
-
-    h1 {
-      color: #ff1493;
-      font-size: 32px;
-    }
-
+    h1 { color: #ff1493; font-size: 32px; }
     .game-box {
       background: white;
       border-radius: 20px;
@@ -25,15 +20,20 @@
       margin: 20px auto;
       box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
     }
-
     .color-box {
       width: 150px;
       height: 150px;
       margin: 15px auto;
       border: 4px solid #999;
       border-radius: 15px;
+      transition: transform 0.3s;
     }
-
+    .color-box.correct { animation: bounce 0.5s; }
+    @keyframes bounce {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
     input {
       font-size: 20px;
       padding: 8px;
@@ -41,7 +41,6 @@
       border: 1px solid #ccc;
       width: 60%;
     }
-
     button {
       padding: 10px 20px;
       margin-top: 10px;
@@ -52,17 +51,32 @@
       border-radius: 8px;
       cursor: pointer;
     }
-
-    #reward {
-      display: none;
-      font-size: 24px;
-      color: #ff1493;
-    }
-
-    #score {
-      margin-top: 15px;
-      font-size: 20px;
+    #reward { display: none; font-size: 24px; color: #ff1493; }
+    #score, #level, #stars, #timer {
+      margin-top: 10px;
+      font-size: 18px;
       color: #444;
+    }
+    .star { color: gold; font-size: 24px; }
+    .progress-container {
+      background: #ddd;
+      height: 20px;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-bar {
+      background: #4CAF50;
+      height: 20px;
+      width: 0%;
+      transition: width 0.2s;
+    }
+    #message {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 10px;
+      color: red;
     }
   </style>
 </head>
@@ -71,15 +85,26 @@
   <h1>🎨 Guess the Color</h1>
 
   <div class="game-box">
+    <p id="level">Level: 1</p>
+    <p id="stars">⭐ ⭐ ⭐</p>
+    <p id="timer">Time: 0s</p>
+
+    <div class="progress-container">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
     <div class="color-box" id="color-display"></div>
     <p>Type the color name:</p>
     <input type="text" id="user-input" placeholder="Type here..." />
     <br>
     <button onclick="checkAnswer()">Submit</button>
     <p id="score">Score: 0</p>
-    <p id="reward">🏅 Well done! You guessed all the colors!</p>
+    <p id="message"></p>
+    <p id="reward">🏅 Well done! You finished all levels!</p>
   </div>
 
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
   <script>
     const colors = [
       { name: "red", code: "#ff0000" },
@@ -94,8 +119,23 @@
 
     let score = 0;
     let currentIndex = 0;
-    let rounds = 5;
+    let rounds = 3;
     let selectedColors = [];
+    let level = 1;
+    const maxLevels = 5;
+    const starsPerLevel = {}; // level -> stars earned
+    let stars = 3;
+    const QUESTION_TIME_SEC = 45;
+    let timer;
+    let timeLeft = 30;
+
+    const levelSettings = [
+      { rounds: 3, time: 30 },
+      { rounds: 4, time: 25 },
+      { rounds: 5, time: 20 },
+      { rounds: 6, time: 15 },
+      { rounds: 7, time: 10 }
+    ];
 
     function speak(text) {
       const msg = new SpeechSynthesisUtterance(text);
@@ -106,17 +146,67 @@
       return array.sort(() => Math.random() - 0.5);
     }
 
+    function updateStars() {
+      document.getElementById("stars").innerHTML =
+        "⭐".repeat(stars) + " ✩".repeat(3 - stars);
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      document.getElementById("timer").textContent = `Time: ${timeLeft}s`;
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").textContent = `Time: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          loseStar(false); // Timeout counts as wrong
+          currentIndex++;
+          loadNextColor();
+        }
+      }, 1000);
+    }
+
+    function showMessage(text, color = "red") {
+      const msgEl = document.getElementById("message");
+      msgEl.textContent = text;
+      msgEl.style.color = color;
+      setTimeout(() => msgEl.textContent = "", 1500);
+    }
+
+    function loseStar(playSound = true) {
+      stars--;
+      updateStars();
+      showMessage("❌ Wrong match! Correct it.", "red");
+      if (playSound) speak("Wrong match! Correct it.");
+      if (stars <= 0) {
+        alert("Game Over!");
+        startGame();
+      }
+    }
+
     function loadNextColor() {
       if (currentIndex >= rounds) {
-        document.getElementById("reward").style.display = "block";
-        speak("You did amazing!");
+        if (level < levelSettings.length) {
+          level++;
+          speak(`Great! Moving to level ${level}`);
+          startLevel();
+        } else {
+          document.getElementById("reward").style.display = "block";
+          speak("You did amazing! All levels complete!");
+        }
         return;
       }
-
       const color = selectedColors[currentIndex];
       const display = document.getElementById("color-display");
       display.style.backgroundColor = color.code;
+      display.classList.remove("correct");
       document.getElementById("user-input").value = "";
+
+      timeLeft = levelSettings[level - 1].time;
+      startTimer();
+
+      const progress = (currentIndex / rounds) * 100;
+      document.getElementById("progress-bar").style.width = `${progress}%`;
     }
 
     function checkAnswer() {
@@ -126,8 +216,10 @@
       if (userText === correct) {
         score++;
         speak("Good job!");
+        showMessage("✅ Correct!", "green");
+        document.getElementById("color-display").classList.add("correct");
       } else {
-        speak("Oops! Try again!");
+        loseStar();
       }
 
       currentIndex++;
@@ -135,18 +227,59 @@
       loadNextColor();
     }
 
-    function startGame() {
+    function startLevel() {
+      rounds = levelSettings[level - 1].rounds;
       selectedColors = shuffle(colors).slice(0, rounds);
-      score = 0;
       currentIndex = 0;
+      document.getElementById("level").textContent = `Level: ${level}`;
       document.getElementById("reward").style.display = "none";
-      document.getElementById("score").textContent = "Score: 0";
+      document.getElementById("progress-bar").style.width = "0%";
+      timeLeft = levelSettings[level - 1].time;
       loadNextColor();
     }
 
-    // Start game on load
-    startGame();
-  </script>
+    function startGame() {
+      level = 1;
+      stars = 3;
+      score = 0;
+      updateStars();
+      document.getElementById("score").textContent = `Score: ${score}`;
+      startLevel();
+    }
 
+    // Hook into GameCore for gated progression
+    GameCore.init({
+      gameId: 'pictoword',
+      gameName: 'Guess the Color',
+      levels: [
+        { level: 1, timeLimit: levelSettings[0].time },
+        { level: 2, timeLimit: levelSettings[1].time },
+        { level: 3, timeLimit: levelSettings[2].time },
+        { level: 4, timeLimit: levelSettings[3].time },
+        { level: 5, timeLimit: levelSettings[4].time }
+      ],
+      handlers: {
+        onStartLevel: function (idx) {
+          level = idx + 1;
+          stars = 3;
+          score = 0;
+          updateStars();
+          startLevel();
+        },
+        onFailLevel: function () {
+          alert('⏳ Time\'s up! Try again.');
+        },
+        onNextLevel: function (earnedStars, levelNum) {
+          starsPerLevel[level] = Math.max(starsPerLevel[level] || 0, earnedStars || 0);
+          try { addGameToUser('Guess the Color', { level: levelNum, stars: earnedStars }); } catch (e) {}
+          if ((earnedStars || 0) > 0) {
+            GameCore.nextLevel();
+          } else {
+            alert('Earn at least 1 star to unlock the next level.');
+          }
+        }
+      }
+    });
+  </script>
 </body>
 </html>

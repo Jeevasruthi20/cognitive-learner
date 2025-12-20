@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🍎 Count the Fruits Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', sans-serif;
+      background: linear-gradient(to right, #fff0c1, #ffe0f0);
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #ff6347;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 500px;
+      margin: 20px auto;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .images {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .images img {
+      width: 80px;
+      margin: 10px;
+    }
+
+    .options button {
+      font-size: 20px;
+      padding: 10px 20px;
+      margin: 10px;
+      border-radius: 10px;
+      border: none;
+      background-color: #90ee90;
+      cursor: pointer;
+    }
+
+    .options button:hover {
+      background-color: #32cd32;
+    }
+
+    #reward {
+      display: none;
+      font-size: 24px;
+      color: #ff1493;
+      margin-top: 20px;
+    }
+
+    .score {
+      font-size: 20px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🍌 Count the Fruits!</h1>
+
+  <div class="box">
+    <div id="question-box">
+      <p id="question-text">How many 🍎 do you see?</p>
+      <div class="images" id="image-box"></div>
+      <div style="margin-top:10px;">
+        <input id="answer-input" type="number" min="0" placeholder="Type your answer" style="font-size:18px;padding:8px 10px;border-radius:8px;border:1px solid #ccc;width:140px;">
+        <button id="submit-answer" style="font-size:18px;padding:8px 12px;margin-left:8px;border:none;border-radius:8px;background:#4CAF50;color:#fff;cursor:pointer;">Submit</button>
+      </div>
+    </div>
+
+    <div id="reward">
+      🏆 Great job! You scored <span id="final-score"></span> out of <span id="total-questions"></span>! 🎉
+    </div>
+
+    <div class="score" id="score-display">Score: 0</div>
+    <div id="level-complete" style="display:none; margin-top:16px;">
+      <h2 id="lc-title" style="margin:10px 0;">Level 1 Complete</h2>
+      <div id="lc-stars" style="font-size:24px; color:gold; margin:10px 0;">⭐⭐⭐</div>
+      <div>
+        <button id="play-again-btn" style="margin-right:10px;">🔁 Play Again</button>
+        <button id="next-level-btn">➡ Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard-utils.js"></script>
+  <script>
+    const levelConfigs = [
+      { items: ["🍎","🍌","🍊"], min: 2, max: 5, total: 5, title: "Level 1" },
+      { items: ["🍎","🍌","🍊","🍓"], min: 3, max: 7, total: 6, title: "Level 2" },
+      { items: ["🍎","🍌","🍊","🍓","🍇","🍉"], min: 4, max: 9, total: 7, title: "Level 3" },
+      { items: ["🍎","🍌","🍊","🍓","🍇","🍉"], min: 5, max: 10, total: 8, title: "Level 4" },
+      { items: ["🍎","🍌","🍊","🍓","🍇","🍉"], min: 6, max: 12, total: 9, title: "Level 5" }
+    ];
+
+    let score = 0;
+    let currentQ = 0;
+    let levelIndex = 0;
+    let totalQuestions = levelConfigs[levelIndex].total;
+    let currentCorrectAnswer = null;
+    let lastEarnedStars = 0;
+
+    function speak(text) {
+      const msg = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(msg);
+    }
+
+    function getRandomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateQuestion() {
+      if (currentQ >= totalQuestions) {
+        // Level end — compute stars and show overlay
+        document.getElementById("final-score").textContent = score;
+        document.getElementById("total-questions").textContent = totalQuestions;
+        const accuracy = totalQuestions ? (score / totalQuestions) : 0;
+        const stars = accuracy >= 0.9 ? 3 : accuracy >= 0.7 ? 2 : accuracy >= 0.5 ? 1 : 0;
+        lastEarnedStars = stars;
+        document.getElementById('lc-title').textContent = `Level ${levelIndex + 1} Complete`;
+        document.getElementById('lc-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        document.getElementById('level-complete').style.display = 'block';
+        const nbtn = document.getElementById('next-level-btn');
+        nbtn.disabled = !(stars > 0);
+        nbtn.textContent = stars > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+        // save to dashboard
+        try { addGameToUser('Fruit Counting Game', { level: (levelIndex + 1), stars: stars }); } catch (e) {}
+        return;
+      }
+
+      const cfg = levelConfigs[levelIndex];
+      const itemEmoji = cfg.items[Math.floor(Math.random() * cfg.items.length)];
+      const count = getRandomInt(cfg.min, cfg.max);
+
+      document.getElementById("image-box").innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const img = document.createElement("span");
+        img.textContent = itemEmoji;
+        img.style.fontSize = "40px";
+        img.style.margin = "5px";
+        document.getElementById("image-box").appendChild(img);
+      }
+
+      const names = {"🍎":"apple","🍌":"banana","🍊":"orange","🍓":"strawberry","🍇":"grape","🍉":"watermelon"};
+      document.getElementById("question-text").textContent = `How many ${names[itemEmoji] || 'items'} do you see?`;
+
+      currentCorrectAnswer = count;
+      // add per-question timer (45s)
+      ensureTimerEl();
+      startQuestionTimer();
+      // reset input
+      const ans = document.getElementById('answer-input');
+      ans.value = '';
+    }
+
+    let qTimerId = null;
+    let qTimeLeft = 45;
+    function ensureTimerEl() {
+      let el = document.getElementById('q-timer');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'q-timer';
+        el.style.fontWeight = 'bold';
+        el.style.color = '#d63031';
+        el.style.margin = '10px 0';
+        document.querySelector('.box').insertBefore(el, document.getElementById('image-box'));
+      }
+    }
+    function startQuestionTimer() {
+      stopQuestionTimer();
+      qTimeLeft = 45;
+      updateTimerText();
+      qTimerId = setInterval(() => {
+        qTimeLeft--;
+        updateTimerText();
+        if (qTimeLeft <= 0) {
+          stopQuestionTimer();
+          currentQ++;
+          document.getElementById("score-display").textContent = `Score: ${score}`;
+          generateQuestion();
+        }
+      }, 1000);
+    }
+    function stopQuestionTimer() { if (qTimerId) { clearInterval(qTimerId); qTimerId = null; } }
+    function updateTimerText() {
+      const el = document.getElementById('q-timer');
+      if (el) el.textContent = `Time: ${qTimeLeft}s`;
+    }
+
+    // Handle manual answer submission
+    (function attachAnswerHandlers(){
+      const ans = document.getElementById('answer-input');
+      const btn = document.getElementById('submit-answer');
+      function submitCurrent() {
+        if (qTimerId) { clearInterval(qTimerId); qTimerId = null; }
+        var val = Number(ans.value);
+        if (Number.isFinite(val) && val === Number(currentCorrectAnswer)) {
+          score++;
+          speak('Good job!');
+        } else {
+          speak('Try again next time.');
+        }
+        currentQ++;
+        document.getElementById('score-display').textContent = `Score: ${score}`;
+        generateQuestion();
+      }
+      btn.onclick = submitCurrent;
+      ans.addEventListener('keydown', function(e){ if (e.key === 'Enter') submitCurrent(); });
+    })();
+
+    // Overlay actions
+    document.getElementById('play-again-btn').onclick = function(){
+      document.getElementById('level-complete').style.display = 'none';
+      score = 0; currentQ = 0; totalQuestions = levelConfigs[levelIndex].total;
+      document.getElementById("score-display").textContent = `Score: ${score} — ${levelConfigs[levelIndex].title}`;
+      document.getElementById("reward").style.display = "none";
+      document.getElementById("question-box").style.display = "block";
+      generateQuestion();
+    };
+    document.getElementById('next-level-btn').onclick = function(){
+      const nbtn = document.getElementById('next-level-btn');
+      if (nbtn.disabled) return;
+      if (levelIndex < levelConfigs.length - 1) levelIndex++;
+      document.getElementById('level-complete').style.display = 'none';
+      score = 0; currentQ = 0; totalQuestions = levelConfigs[levelIndex].total;
+      document.getElementById("score-display").textContent = `Score: ${score} — ${levelConfigs[levelIndex].title}`;
+      document.getElementById("reward").style.display = "none";
+      document.getElementById("question-box").style.display = "block";
+      generateQuestion();
+    };
+
+    // Start game on load
+    document.getElementById("score-display").textContent = `Score: ${score} — ${levelConfigs[levelIndex].title}`;
+    generateQuestion();
+  </script>
+
+</body>
+</html>

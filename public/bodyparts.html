@@ -63,6 +63,8 @@
 
   <!-- Game container -->
   <div id="game-box" class="box">
+    <p id="level-indicator" style="color:#00b894;font-weight:bold;">Level 1</p>
+    <p id="q-timer" style="font-weight:bold;color:#d63031;margin:6px 0;">Time: 45s</p>
     <div id="question-text"></div>
     <div id="options"></div>
   </div>
@@ -75,20 +77,63 @@
     <button onclick="restartGame()">🔁 Play Again</button>
   </div>
 
+  <!-- Level Complete Overlay -->
+  <div id="level-complete" class="box" style="display:none;">
+    <h2 id="lc-title">Level 1 Complete</h2>
+    <div id="lc-stars" style="font-size:24px;color:gold;margin:8px 0;">⭐⭐⭐</div>
+    <div>
+      <button id="play-again-btn" style="margin-right:10px;">🔁 Play Again</button>
+      <button id="next-level-btn">➡ Next Level</button>
+    </div>
+  </div>
+
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
   <script>
-    // Game questions for 5-year-olds
-    const questions = [
-      { question: "👃 What is this?", options: ["Nose", "Ear", "Hand"], answer: "Nose" },
-      { question: "👂 What is this", options: ["Leg", "Ear", "Toe"], answer: "Ear" },
-      { question: "👁️ What is this?", options: ["Eye", "Mouth", "Stomach"], answer: "Eye" },
-      { question: "👋 What is this?", options: ["Foot", "Hand", "Eye"], answer: "Hand" },
-      { question: "👄 What is this?", options: ["Mouth", "Hair", "Nose"], answer: "Mouth" },
-      { question: "👣 What is this?", options: ["Eyes", "Feet", "Ears"], answer: "Feet" },
-      { question: "🧠 What is this?", options: ["Brain", "Neck", "Arm"], answer: "Brain" }
+    // Levels of increasing difficulty
+    const levelSets = [
+      [
+        { question: "👃 What is this?", options: ["Nose", "Ear", "Hand"], answer: "Nose" },
+        { question: "👂 What is this?", options: ["Leg", "Ear", "Toe"], answer: "Ear" },
+        { question: "👁 What is this?", options: ["Eye", "Mouth", "Stomach"], answer: "Eye" }
+      ],
+      [
+        { question: "👄 What is this?", options: ["Mouth", "Hair", "Nose"], answer: "Mouth" },
+        { question: "👣 What is this?", options: ["Eyes", "Feet", "Ears"], answer: "Feet" },
+        { question: "🧠 What is this?", options: ["Brain", "Neck", "Arm"], answer: "Brain" },
+        { question: "👂 Which part helps us hear?", options: ["Ear", "Nose", "Mouth"], answer: "Ear" }
+      ],
+      [
+        { question: "👂 Which part helps us hear?", options: ["Ear", "Nose", "Mouth"], answer: "Ear" },
+        { question: "👀 Which part helps us see?", options: ["Eye", "Hand", "Foot"], answer: "Eye" },
+        { question: "🖐 Which part helps us hold things?", options: ["Hand", "Knee", "Hair"], answer: "Hand" },
+        { question: "👃 Which part helps us smell?", options: ["Nose", "Ear", "Leg"], answer: "Nose" },
+        { question: "👅 Which part helps us taste?", options: ["Tongue", "Eye", "Ear"], answer: "Tongue" }
+      ],
+      [
+        { question: "🦶 Which part helps us walk?", options: ["Foot", "Ear", "Nose"], answer: "Foot" },
+        { question: "🦷 Which part helps us chew?", options: ["Teeth", "Hair", "Finger"], answer: "Teeth" },
+        { question: "👅 Which part helps us taste?", options: ["Tongue", "Eye", "Ear"], answer: "Tongue" },
+        { question: "👁 Which part helps us see?", options: ["Eye", "Mouth", "Knee"], answer: "Eye" },
+        { question: "🖐 Which part helps us hold?", options: ["Hand", "Neck", "Hair"], answer: "Hand" }
+      ],
+      [
+        { question: "💪 Which part shows our strength?", options: ["Muscle", "Toe", "Nail"], answer: "Muscle" },
+        { question: "🦴 What is inside to support our body?", options: ["Bone", "Skin", "Hair"], answer: "Bone" },
+        { question: "🫀 Which part pumps blood?", options: ["Heart", "Stomach", "Brain"], answer: "Heart" },
+        { question: "👃 Which part helps smell?", options: ["Nose", "Ear", "Mouth"], answer: "Nose" },
+        { question: "👄 Which part helps us speak?", options: ["Mouth", "Foot", "Eye"], answer: "Mouth" },
+        { question: "🦶 Which part is at the end of the leg?", options: ["Foot", "Hand", "Ear"], answer: "Foot" }
+      ]
     ];
 
     let current = 0;
     let score = 0;
+    let levelIndex = 0;
+    let questions = levelSets[levelIndex];
+    const QUESTION_TIME_SEC = 45;
+    let qTimerId = null;
+    let qTimeLeft = QUESTION_TIME_SEC;
 
     // 🔊 Speak the text using browser's voice
     function speak(text) {
@@ -97,6 +142,10 @@
     }
 
     // 🚀 Show a new question
+    function updateLevelIndicator() {
+      document.getElementById('level-indicator').textContent = `Level ${levelIndex + 1}`;
+    }
+
     function showQuestion() {
       const q = questions[current];
       document.getElementById("question-text").textContent = `Q${current + 1}: ${q.question}`;
@@ -110,6 +159,7 @@
         btn.className = "option";
         btn.textContent = opt;
         btn.onclick = () => {
+          stopQuestionTimer();
           if (opt === q.answer) {
             score++;
             speak("Great job!");
@@ -120,9 +170,10 @@
         };
         optionsDiv.appendChild(btn);
       });
+      startQuestionTimer();
     }
 
-    // ➡️ Move to next question or show result
+    // ➡ Move to next question or show result
     function nextQuestion() {
       current++;
       if (current < questions.length) {
@@ -134,44 +185,91 @@
 
     // 🎉 Display final score
     function showResult() {
-      document.getElementById("game-box").style.display = "none";
-      document.getElementById("result-box").style.display = "block";
-      document.getElementById("score-text").textContent = score;
-      document.getElementById("total-text").textContent = questions.length;
-      speak(`You got ${score} out of ${questions.length}. Well done!`);
-      saveGameToUser();
+      const total = questions.length;
+      const accuracy = total ? (score / total) : 0;
+      const stars = accuracy >= 0.9 ? 3 : accuracy >= 0.7 ? 2 : (accuracy > 0 ? 1 : 0);
+      GameCore.completeLevel({ starsOverride: stars });
     }
 
     // 🔁 Restart the quiz
     function restartGame() {
-      current = 0;
-      score = 0;
+      current = 0; score = 0;
       document.getElementById("result-box").style.display = "none";
       document.getElementById("game-box").style.display = "block";
+      questions = levelSets[levelIndex];
+      updateLevelIndicator();
       showQuestion();
     }
 
     // 💾 Save game to backend (MongoDB via Express API)
-    function saveGameToUser() {
-      const userId = localStorage.getItem('userId');
-      const token = localStorage.getItem('token');
-      if (!userId || !token) return;
-
-      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ gameName: "Body Parts Game" })
-      })
-      .then(res => res.json())
-      .then(data => console.log("✅ Game saved:", data))
-      .catch(err => console.error("❌ Save error:", err));
+    function startQuestionTimer() {
+      stopQuestionTimer();
+      qTimeLeft = QUESTION_TIME_SEC;
+      const el = document.getElementById('q-timer');
+      if (el) el.textContent = `Time: ${qTimeLeft}s`;
+      qTimerId = setInterval(() => {
+        qTimeLeft--;
+        if (el) el.textContent = `Time: ${qTimeLeft}s`;
+        if (qTimeLeft <= 0) {
+          stopQuestionTimer();
+          nextQuestion();
+        }
+      }, 1000);
     }
+    function stopQuestionTimer() { if (qTimerId) { clearInterval(qTimerId); qTimerId = null; } }
 
     // 🔄 Start game on page load
-    window.onload = showQuestion;
+    // Overlay buttons
+    document.getElementById('play-again-btn').onclick = function(){
+      document.getElementById('level-complete').style.display = 'none';
+      restartGame();
+    };
+    document.getElementById('next-level-btn').onclick = function(){
+      if (!this.disabled) { document.getElementById('level-complete').style.display = 'none'; GameCore.nextLevel(); }
+    };
+
+    // Integrate with GameCore for level gating + dashboard
+    GameCore.init({
+      gameId: 'bodyparts',
+      gameName: 'Body Parts Game',
+      levels: [
+        { level: 1, timeLimit: 45 },
+        { level: 2, timeLimit: 45 },
+        { level: 3, timeLimit: 45 },
+        { level: 4, timeLimit: 45 },
+        { level: 5, timeLimit: 45 }
+      ],
+      handlers: {
+        onStartLevel: function(idx){
+          document.getElementById('level-complete').style.display = 'none';
+          levelIndex = idx;
+          current = 0; score = 0; questions = levelSets[levelIndex];
+          updateLevelIndicator(); showQuestion();
+        },
+        onFailLevel: function(){
+          const title = document.getElementById('lc-title');
+          title.textContent = `Time's up — Level ${levelIndex + 1}`;
+          document.getElementById('lc-stars').textContent = '☆☆☆';
+          const nbtn = document.getElementById('next-level-btn');
+          nbtn.disabled = true; nbtn.textContent = '🔒 Earn 1+ star';
+          document.getElementById('level-complete').style.display = 'block';
+        },
+        onNextLevel: function(earnedStars, lvl){
+          // Save to dashboard
+          try { addGameToUser('Body Parts Game', { level: lvl, stars: earnedStars }); } catch (e) {}
+          // Show overlay
+          const title = document.getElementById('lc-title');
+          title.textContent = `Level ${lvl} Complete`;
+          const stars = Math.max(0, Math.min(3, earnedStars || 0));
+          document.getElementById('lc-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+          const nbtn = document.getElementById('next-level-btn');
+          nbtn.disabled = !(stars > 0); nbtn.textContent = stars > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+          document.getElementById('level-complete').style.display = 'block';
+        }
+      }
+    });
+
+    window.onload = function() { /* start via GameCore */ };
   </script>
 
 </body>

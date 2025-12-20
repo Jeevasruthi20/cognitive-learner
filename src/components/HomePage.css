@@ -3,6 +3,7 @@ body {
   padding: 0;
   margin: 0;
   box-sizing: border-box;
+  background: #D6A99D;
 }
 
 /* ===== Gradient Background ===== */
@@ -12,7 +13,7 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(to bottom, #000000, #000033);
+  background: #D6A99D;
   z-index: -1;
 }
 
@@ -68,7 +69,7 @@ header {
   justify-content: flex-end;
   align-items: center;
   padding: 30px 10%;
-  background-color: black;
+  background-color: #D6A99D;
 }
 
 .logo {
@@ -112,7 +113,7 @@ header {
 .cta {
   margin-left: 20px;
   padding: 9px 25px;
-  background-color: purple;
+  background-color: #D6A99D;
   border: none;
   border-radius: 50px;
   cursor: pointer;
@@ -130,7 +131,7 @@ header {
   z-index: 1;
   left: 0;
   top: 0;
-  background-color: black;
+  background-color: #D6A99D;
   overflow-x: hidden;
   transition: 0.5s ease;
 }
@@ -155,7 +156,7 @@ header {
 }
 
 .overlay a:hover {
-  color: purple;
+  color: #D6A99D;
 }
 
 .overlay .close {
@@ -180,7 +181,7 @@ header {
 /* ===== Features Section ===== */
 #features {
   padding: 7% 15%;
-  background: linear-gradient(to bottom, #000033, #000000);
+  background: #D6A99D;
 }
 
 .feature-box {
@@ -189,7 +190,7 @@ header {
 }
 
 .feature-box p {
-  color: #8f8f8f;
+  color: #D6A99D;
 }
 
 .row {
@@ -198,7 +199,7 @@ header {
 
 /* ===== Quotes Section ===== */
 .skills {
-  background: linear-gradient(to top, #000033, #000000);
+  background:#D6A99D;
 }
 
 .skill-row {
@@ -246,7 +247,7 @@ header {
 /* ===== Carousel ===== */
 .container {
   max-width: 1533px;
-  background: linear-gradient(to bottom, #000000, #000033);
+  background: #D6A99D;
   width: 100%;
 }
 
@@ -280,6 +281,49 @@ header {
   filter: blur(5px);
 }
 
+/* Game hover overlay */
+.game-card {
+  position: relative;
+  display: inline-block;
+}
+
+.game-link {
+  position: relative;
+  display: inline-block;
+}
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(0,0,0,0.0) 20%, rgba(0,0,0,0.65) 75%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.game-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.game-desc {
+  font-size: 13px;
+  line-height: 1.3;
+  opacity: 0.95;
+}
+
+.game-link:hover .game-overlay {
+  opacity: 1;
+}
+
 .slider-scrollbar {
   height: 24px;
   width: 100%;
@@ -297,7 +341,7 @@ header {
 
 .scrollbar-thumb {
   position: absolute;
-  background: #000;
+  background:#D6A99D;
   width: 50%;
   height: 100%;
   cursor: grab;
@@ -328,7 +372,7 @@ header {
 
 /* ===== Footer ===== */
 .footer {
-  background: #0b0f17;
+  background: #D6A99D;
   padding: 70px 0;
 }
 

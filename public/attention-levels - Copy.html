@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎯 Attention Levels Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Comic Sans MS', cursive;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .game-container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      padding: 30px;
+      max-width: 800px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      z-index: 100;
+    }
+
+    .header {
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      color: #4a5568;
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    .level-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+      padding: 15px 20px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+
+    .current-level {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #2d3748;
+    }
+
+    .stars-display {
+      display: flex;
+      gap: 5px;
+    }
+
+    .star {
+      font-size: 2rem;
+      color: #ffd700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+    }
+
+    .star.empty {
+      color: #e2e8f0;
+    }
+
+    .star.animate {
+      animation: starPop 0.6s ease;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.5) rotate(180deg); }
+      100% { transform: scale(1) rotate(360deg); }
+    }
+
+    .game-stats {
+      display: flex;
+      justify-content: space-around;
+      background: #edf2f7;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 20px 0;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #2d3748;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #718096;
+    }
+
+    .game-area {
+      position: relative;
+      width: 100%;
+      height: 400px;
+      background: linear-gradient(135deg, #000428 0%, #004e92 100%);
+      border-radius: 15px;
+      overflow: hidden;
+      margin: 20px 0;
+    }
+
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .circle:hover {
+      transform: scale(1.1);
+    }
+
+    .red { background-color: #ff4757; }
+    .blue { background-color: #3742fa; }
+    .green { background-color: #2ed573; }
+    .yellow { background-color: #ffa502; }
+    .purple { background-color: #a55eea; }
+    .orange { background-color: #ff6348; }
+    .pink { background-color: #ff3838; }
+    .cyan { background-color: #7bed9f; }
+
+    .level-select {
+      display: none;
+      background: #f7fafc;
+      padding: 30px;
+      border-radius: 15px;
+      margin: 20px 0;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .level-card {
+      background: white;
+      border: 3px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .level-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    .level-card.locked {
+      background: #f7fafc;
+      color: #a0aec0;
+      cursor: not-allowed;
+      border-color: #e2e8f0;
+    }
+
+    .level-card.completed {
+      border-color: #48bb78;
+      background: linear-gradient(135deg, #f0fff4, #c6f6d5);
+    }
+
+    .level-number {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .level-stars {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .lock-icon {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 1.2rem;
+      color: #a0aec0;
+    }
+
+    .level-complete {
+      background: linear-gradient(135deg, #48bb78, #38a169);
+      color: white;
+      padding: 30px;
+      border-radius: 15px;
+      margin: 20px 0;
+      display: none;
+    }
+
+    .level-complete h2 {
+      font-size: 2rem;
+      margin-bottom: 15px;
+    }
+
+    .final-stars {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .final-stars .star {
+      font-size: 3rem;
+    }
+
+    .level-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .level-btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .next-level-btn {
+      background: linear-gradient(135deg, #48bb78, #38a169);
+      color: white;
+    }
+
+    .retry-btn {
+      background: linear-gradient(135deg, #ed8936, #dd6b20);
+      color: white;
+    }
+
+    .level-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+
+    .level-btn:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .countdown {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 2rem;
+      font-weight: bold;
+      color: white;
+      background: rgba(0,0,0,0.5);
+      padding: 10px 15px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="header">
+      <h1>🎯 Attention Levels Game</h1>
+    </div>
+
+    <!-- Level Selection Screen -->
+    <div id="level-select" class="level-select">
+      <h2>Choose Your Level</h2>
+      <div class="level-grid" id="level-grid">
+        <!-- Level cards will be generated here -->
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen">
+      <div class="level-info">
+        <div class="current-level">
+          Level <span id="current-level-num">1</span>
+          <div style="font-size: 0.8rem; color: #718096;" id="difficulty-label">Easy</div>
+        </div>
+        <div class="stars-display" id="stars-display">
+          <span class="star empty">⭐</span>
+          <span class="star empty">⭐</span>
+          <span class="star empty">⭐</span>
+        </div>
+      </div>
+
+      <div class="game-stats">
+        <div class="stat">
+          <div class="stat-value" id="score">0</div>
+          <div class="stat-label">Score</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="hits">0</div>
+          <div class="stat-label">Hits</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="misses">0</div>
+          <div class="stat-label">Misses</div>
+        </div>
+      </div>
+
+      <div class="game-area" id="game-area">
+        <div class="countdown" id="countdown">30</div>
+      </div>
+
+      <div class="level-complete" id="level-complete">
+        <h2>🎉 Level Complete!</h2>
+        <div class="final-stars" id="final-stars">
+          <span class="star">⭐</span>
+          <span class="star">⭐</span>
+          <span class="star">⭐</span>
+        </div>
+        <p id="level-message">Great job!</p>
+        <div class="level-buttons">
+          <button class="level-btn retry-btn" onclick="retryLevel()">🔄 Retry Level</button>
+          <button class="level-btn next-level-btn" id="next-level-btn" onclick="nextLevel()">➡️ Next Level</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Game state
+    let currentLevel = 1;
+    let score = 0;
+    let hits = 0;
+    let misses = 0;
+    let gameTime = 30;
+    let timeLeft = gameTime;
+    let gameInterval;
+    let spawnInterval;
+    let circleId = 0;
+    let gameActive = false;
+    let gameData = JSON.parse(localStorage.getItem('attentionLevelsGame')) || {
+      unlockedLevels: 1,
+      levelStars: {},
+      totalStars: 0
+    };
+
+    // Level configurations
+    const levelConfigs = {
+      1: { 
+        name: 'Easy', 
+        spawnRate: 2000, 
+        circleLifetime: 3000, 
+        circleSize: 70, 
+        colors: ['red', 'blue', 'green', 'yellow'],
+        gameTime: 30
+      },
+      2: { 
+        name: 'Medium', 
+        spawnRate: 1500, 
+        circleLifetime: 2500, 
+        circleSize: 60, 
+        colors: ['red', 'blue', 'green', 'yellow', 'purple'],
+        gameTime: 35
+      },
+      3: { 
+        name: 'Hard', 
+        spawnRate: 1000, 
+        circleLifetime: 2000, 
+        circleSize: 50, 
+        colors: ['red', 'blue', 'green', 'yellow', 'purple', 'orange'],
+        gameTime: 40
+      },
+      4: { 
+        name: 'Expert', 
+        spawnRate: 800, 
+        circleLifetime: 1500, 
+        circleSize: 45, 
+        colors: ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink'],
+        gameTime: 45
+      },
+      5: { 
+        name: 'Master', 
+        spawnRate: 600, 
+        circleLifetime: 1200, 
+        circleSize: 40, 
+        colors: ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'],
+        gameTime: 50
+      }
+    };
+
+    // DOM elements
+    const levelSelect = document.getElementById('level-select');
+    const gameScreen = document.getElementById('game-screen');
+    const currentLevelNum = document.getElementById('current-level-num');
+    const difficultyLabel = document.getElementById('difficulty-label');
+    const starsDisplay = document.getElementById('stars-display');
+    const scoreElement = document.getElementById('score');
+    const hitsElement = document.getElementById('hits');
+    const missesElement = document.getElementById('misses');
+    const gameArea = document.getElementById('game-area');
+    const countdown = document.getElementById('countdown');
+    const levelComplete = document.getElementById('level-complete');
+    const finalStars = document.getElementById('final-stars');
+    const levelMessage = document.getElementById('level-message');
+    const nextLevelBtn = document.getElementById('next-level-btn');
+
+    // Initialize game
+    function initGame() {
+      showLevelSelect();
+    }
+
+    function showLevelSelect() {
+      levelSelect.style.display = 'block';
+      gameScreen.style.display = 'none';
+      generateLevelGrid();
+    }
+
+    function generateLevelGrid() {
+      const levelGrid = document.getElementById('level-grid');
+      levelGrid.innerHTML = '';
+
+      for (let level = 1; level <= 5; level++) {
+        const levelCard = document.createElement('div');
+        levelCard.className = 'level-card';
+        
+        const isLocked = level > gameData.unlockedLevels;
+        const stars = gameData.levelStars[level] || 0;
+        
+        if (isLocked) {
+          levelCard.classList.add('locked');
+        } else if (stars > 0) {
+          levelCard.classList.add('completed');
+        }
+
+        levelCard.innerHTML = `
+          <div class="level-number">Level ${level}</div>
+          <div class="level-stars">
+            ${generateStarsHTML(stars)}
+          </div>
+          ${isLocked ? '<div class="lock-icon">🔒</div>' : ''}
+        `;
+
+        if (!isLocked) {
+          levelCard.onclick = () => startLevel(level);
+        }
+
+        levelGrid.appendChild(levelCard);
+      }
+    }
+
+    function generateStarsHTML(count) {
+      let html = '';
+      for (let i = 0; i < 3; i++) {
+        html += `<span class="star ${i < count ? '' : 'empty'}">⭐</span>`;
+      }
+      return html;
+    }
+
+    function startLevel(level) {
+      currentLevel = level;
+      score = 0;
+      hits = 0;
+      misses = 0;
+      circleId = 0;
+      
+      const config = levelConfigs[currentLevel];
+      gameTime = config.gameTime;
+      timeLeft = gameTime;
+      
+      levelSelect.style.display = 'none';
+      gameScreen.style.display = 'block';
+      levelComplete.style.display = 'none';
+      
+      updateUI();
+      startGame();
+    }
+
+    function updateUI() {
+      currentLevelNum.textContent = currentLevel;
+      difficultyLabel.textContent = levelConfigs[currentLevel].name;
+      scoreElement.textContent = score;
+      hitsElement.textContent = hits;
+      missesElement.textContent = misses;
+      countdown.textContent = timeLeft;
+      
+      updateStarsDisplay();
+    }
+
+    function updateStarsDisplay() {
+      const stars = starsDisplay.children;
+      const earnedStars = calculateStars();
+      
+      for (let i = 0; i < 3; i++) {
+        if (i < earnedStars) {
+          stars[i].classList.remove('empty');
+        } else {
+          stars[i].classList.add('empty');
+        }
+      }
+    }
+
+    function calculateStars() {
+      if (hits === 0) return 0;
+      const accuracy = hits / (hits + misses);
+      if (accuracy >= 0.9 && hits >= 15) return 3;
+      if (accuracy >= 0.75 && hits >= 10) return 2;
+      if (accuracy >= 0.6 && hits >= 5) return 1;
+      return 0;
+    }
+
+    function startGame() {
+      gameActive = true;
+      gameArea.innerHTML = '<div class="countdown" id="countdown">30</div>';
+      
+      const config = levelConfigs[currentLevel];
+      
+      // Start spawning circles
+      spawnInterval = setInterval(createCircle, config.spawnRate);
+      
+      // Start countdown
+      gameInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('countdown').textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function createCircle() {
+      if (!gameActive) return;
+      
+      const config = levelConfigs[currentLevel];
+      const circle = document.createElement('div');
+      circle.className = 'circle';
+      circle.id = `circle-${circleId++}`;
+      
+      // Random color
+      const color = config.colors[Math.floor(Math.random() * config.colors.length)];
+      circle.classList.add(color);
+      
+      // Random position
+      const maxX = gameArea.offsetWidth - config.circleSize;
+      const maxY = gameArea.offsetHeight - config.circleSize;
+      const x = Math.random() * maxX;
+      const y = Math.random() * maxY;
+      
+      circle.style.left = x + 'px';
+      circle.style.top = y + 'px';
+      circle.style.width = config.circleSize + 'px';
+      circle.style.height = config.circleSize + 'px';
+      
+      // Click handler
+      circle.onclick = () => {
+        if (gameActive) {
+          hits++;
+          score += 10;
+          circle.remove();
+          updateUI();
+          animateStarsIfEarned();
+        }
+      };
+      
+      gameArea.appendChild(circle);
+      
+      // Remove circle after lifetime
+      setTimeout(() => {
+        if (gameArea.contains(circle)) {
+          circle.remove();
+          if (gameActive) {
+            misses++;
+            updateUI();
+          }
+        }
+      }, config.circleLifetime);
+    }
+
+    function animateStarsIfEarned() {
+      const earnedStars = calculateStars();
+      const stars = starsDisplay.children;
+      
+      for (let i = 0; i < earnedStars; i++) {
+        setTimeout(() => {
+          stars[i].classList.add('animate');
+          setTimeout(() => stars[i].classList.remove('animate'), 600);
+        }, i * 200);
+      }
+    }
+
+    function endGame() {
+      gameActive = false;
+      clearInterval(gameInterval);
+      clearInterval(spawnInterval);
+      
+      // Clear remaining circles
+      const circles = gameArea.querySelectorAll('.circle');
+      circles.forEach(circle => circle.remove());
+      
+      setTimeout(completeLevel, 1000);
+    }
+
+    function completeLevel() {
+      const earnedStars = calculateStars();
+      const previousStars = gameData.levelStars[currentLevel] || 0;
+      
+      // Update game data
+      gameData.levelStars[currentLevel] = Math.max(earnedStars, previousStars);
+      
+      if (earnedStars > 0 && currentLevel === gameData.unlockedLevels && currentLevel < 5) {
+        gameData.unlockedLevels = currentLevel + 1;
+      }
+      
+      // Calculate total stars
+      gameData.totalStars = Object.values(gameData.levelStars).reduce((sum, stars) => sum + stars, 0);
+      
+      // Save to localStorage
+      localStorage.setItem('attentionLevelsGame', JSON.stringify(gameData));
+      
+      // Show completion screen
+      showLevelComplete(earnedStars);
+      
+      // Track game completion
+      addGameToUser(`Attention Levels Game - Level ${currentLevel} (${earnedStars} stars)`);
+    }
+
+    function showLevelComplete(earnedStars) {
+      levelComplete.style.display = 'block';
+      
+      // Update final stars display
+      const finalStarsElements = finalStars.children;
+      for (let i = 0; i < 3; i++) {
+        if (i < earnedStars) {
+          finalStarsElements[i].classList.remove('empty');
+        } else {
+          finalStarsElements[i].classList.add('empty');
+        }
+      }
+      
+      // Update message
+      if (earnedStars === 3) {
+        levelMessage.textContent = '🏆 Perfect! Lightning fast reflexes!';
+      } else if (earnedStars === 2) {
+        levelMessage.textContent = '🌟 Excellent! Great attention skills!';
+      } else if (earnedStars === 1) {
+        levelMessage.textContent = '👍 Good job! Keep practicing!';
+      } else {
+        levelMessage.textContent = '💪 Keep trying! Focus on accuracy!';
+      }
+      
+      // Enable/disable next level button
+      nextLevelBtn.disabled = earnedStars === 0 || currentLevel >= 5;
+      if (earnedStars === 0) {
+        nextLevelBtn.textContent = '🔒 Earn 1+ stars to unlock';
+      } else if (currentLevel >= 5) {
+        nextLevelBtn.textContent = '🎉 All levels complete!';
+      } else {
+        nextLevelBtn.textContent = '➡️ Next Level';
+      }
+    }
+
+    function nextLevel() {
+      if (currentLevel < 5 && gameData.unlockedLevels > currentLevel) {
+        startLevel(currentLevel + 1);
+      }
+    }
+
+    function retryLevel() {
+      startLevel(currentLevel);
+    }
+
+    // Function to add game to user's played games
+    function addGameToUser(gameName) {
+      const userId = localStorage.getItem('userId');
+      const token = localStorage.getItem('token');
+      if (!userId || !token) return;
+
+      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ gameName })
+      })
+      .then(res => res.json())
+      .then(data => console.log('Game added:', data))
+      .catch(err => console.error('Error saving game:', err));
+    }
+
+    // Initialize game on load
+    initGame();
+  </script>
+</body>
+</html>

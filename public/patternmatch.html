@@ -82,128 +82,173 @@
     <!-- Cards will be generated here -->
   </div>
   <button id="reset-button">🔄 Reset Game</button>
+  <!-- Level complete overlay -->
+  <div id="level-complete" style="display:none; margin-top:20px;">
+    <h2 id="lc-title" style="margin:10px 0;">Level 1 Complete</h2>
+    <div id="lc-stars" style="font-size:24px; color:gold; margin:10px 0;">⭐⭐⭐</div>
+    <div>
+      <button id="play-again-btn" style="margin-right:10px;">🔁 Play Again</button>
+      <button id="next-level-btn">➡ Next Level</button>
+    </div>
+  </div>
 
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       const gameContainer = document.getElementById("game-container");
       const resetButton = document.getElementById("reset-button");
+      const overlay = document.getElementById('level-complete');
+      const overlayTitle = document.getElementById('lc-title');
+      const overlayStars = document.getElementById('lc-stars');
+      const playAgainBtn = document.getElementById('play-again-btn');
+      const nextLevelBtn = document.getElementById('next-level-btn');
+      let displayTimerId = null;
+      let displayTimeLeft = 0;
 
-      const symbols = ["🌟", "🍎", "🍕", "🌈", "🎈", "🚀", "🌺", "🎁"];
-      const originalCards = [...symbols, ...symbols];
-      let cards = [];
-      let flippedCards = [];
-      let matchedPairs = 0;
+      const baseSymbols = ["🌟", "🍎", "🍕", "🌈", "🎈", "🚀", "🌺", "🎁", "🐶", "🐱", "🐼", "🐸"];
 
-      function initGame() {
-        cards = [...originalCards];
-        shuffleArray(cards);
+      function ensureTimerEl() {
+        let el = document.getElementById('q-timer');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'q-timer';
+          el.style.fontWeight = 'bold';
+          el.style.color = '#d63031';
+          el.style.margin = '10px 0';
+          gameContainer.parentNode.insertBefore(el, gameContainer);
+        }
+        el.textContent = `Time: ${displayTimeLeft}s`;
+      }
+
+      function startDisplayTimer(limitSec) {
+        if (displayTimerId) { clearInterval(displayTimerId); displayTimerId = null; }
+        displayTimeLeft = limitSec;
+        ensureTimerEl();
+        displayTimerId = setInterval(() => {
+          displayTimeLeft--;
+          ensureTimerEl();
+          if (displayTimeLeft <= 0) {
+            clearInterval(displayTimerId);
+            displayTimerId = null;
+          }
+        }, 1000);
+      }
+
+      function buildCards(rows, cols) {
+        const pairs = Math.floor((rows * cols) / 2);
+        const symbols = baseSymbols.slice(0, pairs);
+        const deck = shuffle([...symbols, ...symbols]);
         gameContainer.innerHTML = "";
-        flippedCards = [];
-        matchedPairs = 0;
+        overlay.style.display = 'none';
+        gameContainer.style.gridTemplateColumns = `repeat(${cols}, 80px)`;
+        let flipped = [];
+        let matchedPairs = 0;
 
-        cards.forEach(symbol => {
+        deck.forEach(symbol => {
           const card = document.createElement("div");
-          card.classList.add("card");
+          card.className = "card";
           card.dataset.symbol = symbol;
           card.textContent = "";
-          card.addEventListener("click", flipCard);
+          card.addEventListener("click", function () {
+            if (flipped.length >= 2 || this.classList.contains("flipped")) return;
+            this.classList.add("flipped");
+            this.textContent = this.dataset.symbol;
+            flipped.push(this);
+            if (flipped.length === 2) {
+              setTimeout(() => {
+                const [a, b] = flipped;
+                if (a.dataset.symbol === b.dataset.symbol) {
+                  a.classList.add("match");
+                  b.classList.add("match");
+                  a.removeEventListener("click", arguments.callee);
+                  b.removeEventListener("click", arguments.callee);
+                  matchedPairs++;
+                  if (matchedPairs === pairs) {
+                    if (displayTimerId) { clearInterval(displayTimerId); displayTimerId = null; }
+                    GameCore.completeLevel({ matchedPairs });
+                  }
+                } else {
+                  a.classList.remove("flipped");
+                  b.classList.remove("flipped");
+                  a.textContent = "";
+                  b.textContent = "";
+                  GameCore.recordWrongAttempt();
+                }
+                flipped = [];
+              }, 450);
+            }
+          });
           gameContainer.appendChild(card);
         });
       }
 
-      function flipCard() {
-        if (flippedCards.length >= 2 || this.classList.contains("flipped")) return;
-
-        this.classList.add("flipped");
-        this.textContent = this.dataset.symbol;
-        flippedCards.push(this);
-
-        if (flippedCards.length === 2) {
-          setTimeout(checkForMatch, 500);
-        }
-      }
-
-      function checkForMatch() {
-        const [card1, card2] = flippedCards;
-
-        if (card1.dataset.symbol === card2.dataset.symbol) {
-          card1.classList.add("match");
-          card2.classList.add("match");
-          card1.removeEventListener("click", flipCard);
-          card2.removeEventListener("click", flipCard);
-          matchedPairs++;
-
-          if (matchedPairs === symbols.length) {
-            setTimeout(() => {
-              alert("🎉 Congratulations! You matched all pairs!");
-            }, 300);
-          }
-        } else {
-          card1.classList.remove("flipped");
-          card2.classList.remove("flipped");
-          card1.textContent = "";
-          card2.textContent = "";
-        }
-
-        flippedCards = [];
-      }
-
-      resetButton.addEventListener("click", initGame);
-
-      function shuffleArray(array) {
+      function shuffle(array) {
         for (let i = array.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [array[i], array[j]] = [array[j], array[i]];
         }
+        return array;
       }
 
-      initGame();
+      resetButton.addEventListener("click", function () {
+        GameCore.startLevel(GameCore.getCurrentLevelIndex());
+      });
+
+      GameCore.init({
+        gameId: "patternmatch",
+        gameName: "Pattern Matching Game",
+        levels: [
+          { level: 1, rows: 2, cols: 3, timeLimit: 45 },
+          { level: 2, rows: 2, cols: 4, timeLimit: 45 },
+          { level: 3, rows: 3, cols: 4, timeLimit: 45 },
+          { level: 4, rows: 4, cols: 4, timeLimit: 45 },
+          { level: 5, rows: 4, cols: 5, timeLimit: 45 }
+        ],
+        handlers: {
+          onStartLevel: function (index, def) {
+            overlay.style.display = 'none';
+            startDisplayTimer(def.timeLimit || 45);
+            buildCards(def.rows, def.cols);
+          },
+          onFailLevel: function () {
+            if (displayTimerId) { clearInterval(displayTimerId); displayTimerId = null; }
+            const levelNum = GameCore.getCurrentLevelIndex() + 1;
+            overlayTitle.textContent = `Time's up — Level ${levelNum}`;
+            overlayStars.textContent = renderStars(0);
+            overlay.style.display = 'block';
+            nextLevelBtn.disabled = true;
+            nextLevelBtn.textContent = '🔒 Earn 1+ star';
+          },
+          onNextLevel: function (earnedStars, levelNum) {
+            try { addGameToUser('Pattern Matching Game', { level: levelNum, stars: earnedStars }); } catch (e) {}
+            showResultOverlay(earnedStars || 0, levelNum);
+          }
+        }
+      });
+
+      function renderStars(count) {
+        const c = Math.max(0, Math.min(3, Number(count || 0)));
+        return '⭐'.repeat(c) + '☆'.repeat(3 - c);
+      }
+      function showResultOverlay(stars, levelNum) {
+        overlayTitle.textContent = `Level ${levelNum} Complete`;
+        overlayStars.textContent = renderStars(stars);
+        overlay.style.display = 'block';
+        nextLevelBtn.disabled = !(stars > 0);
+        nextLevelBtn.textContent = stars > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+      }
+      playAgainBtn.onclick = function() {
+        overlay.style.display = 'none';
+        GameCore.startLevel(GameCore.getCurrentLevelIndex());
+      };
+      nextLevelBtn.onclick = function() {
+        if (!nextLevelBtn.disabled) {
+          overlay.style.display = 'none';
+          GameCore.nextLevel();
+        }
+      };
     });
-    function addGameToUser(gameName) {
-  const userId = localStorage.getItem('userId');
-  const token = localStorage.getItem('token');
-  if (!userId || !token) return;
-
-  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ gameName })
-  })
-  .then(res => res.json())
-  .then(data => console.log('Game added:', data))
-  .catch(err => console.error('Error saving game:', err));
-}
-addGameToUser("Attention Game");
-
-    // Start the game for the first time
-    startGame();
-  </script>
-  <script>
-    setTimeout(() => {
-  gameOver = true;
-  clearInterval(interval);
-  scoreBar.textContent = `Game Over! Final Score: ${score}`;
-
-  const msg = document.createElement('div');
-  msg.className = 'message';
-  msg.innerHTML = `
-    <div>Game Over! Final Score: ${score}</div>
-    <button id="play-again-btn">Play Again</button>
-  `;
-  gameContainer.appendChild(msg);
-
-  document.getElementById('play-again-btn').onclick = () => {
-    startGame();
-  };
-
-  // ✅ Only record the game after the game ends
-  addGameToUser("Attention Game");
-
-}, GAME_DURATION);
-
   </script>
 
 </body>

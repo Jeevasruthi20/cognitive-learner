@@ -10,7 +10,16 @@ const userSchema = new mongoose.Schema({
   gamesPlayed: {
     type: [String],
     default: [] // ✅ ensures the field always starts as an empty array
-  }
+  },
+  gameProgress: [
+    {
+      gameName: { type: String, required: true },
+      level: { type: Number, required: true },
+      stars: { type: Number, default: 0 },
+      bestTimeSec: { type: Number, default: null },
+      lastPlayedAt: { type: Date, default: Date.now }
+    }
+  ]
 });
 
 module.exports = mongoose.model('User', userSchema);

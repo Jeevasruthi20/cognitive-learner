@@ -30,7 +30,7 @@
   <div id="board" class="board"></div>
   <div id="reward">🎉 You Did It! Great job! 🎉</div>
   <button onclick="start()">Restart</button>
-
+  <script src="js/game-core.js"></script>
   <script>
     const puzzles = {
       lion: ['lion1.png','lion2.png','lion3.png','lion4.png','lion5.png','lion6.png'],
@@ -51,12 +51,12 @@
         const div = document.createElement('div');
         div.className = 'piece';
         div.draggable = true;
-        div.style.backgroundImage = `url(${src})`;
+        div.style.backgroundImage = `url('${src}')`;
         div.dataset.src = src;
         div.addEventListener('dragstart', dragStart);
         document.getElementById('tray').appendChild(div);
       });
-      puzzles[name].forEach((src, idx) => {
+      puzzles[name].forEach((src) => {
         const slot = document.createElement('div');
         slot.className = 'slot';
         slot.dataset.src = src;
@@ -71,19 +71,27 @@
     function drop(e) {
       const src = e.dataTransfer.getData('text');
       if (src === this.dataset.src) {
-        this.style.backgroundImage = `url(${src})`;
+        this.style.backgroundImage = `url('${src}')`;
         this.removeEventListener('dragover', dragOver);
         this.removeEventListener('drop', drop);
         const piece = document.querySelector(`.piece[data-src="${src}"]`);
-        piece.remove();
+        if (piece) piece.remove();
         checkComplete();
+      } else {
+        // wrong attempt
+        this.classList.add('wrong');
+        setTimeout(() => this.classList.remove('wrong'), 500);
+        if (window.GameCore) GameCore.recordWrongAttempt();
       }
     }
 
     function checkComplete() {
-      if (!document.querySelectorAll('.slot').length) return;
-      if (document.querySelectorAll('.board .slot').length === document.querySelectorAll('.board .slot[style]').length) {
+      const slots = document.querySelectorAll('.board .slot');
+      if (!slots.length) return;
+      const filled = Array.from(slots).every(s => s.style.backgroundImage && s.style.backgroundImage !== '');
+      if (filled) {
         document.getElementById('reward').style.display = 'block';
+        if (window.GameCore) GameCore.completeLevel();
       }
     }
 
@@ -92,9 +100,26 @@
         let j = Math.floor(Math.random()* (i+1));
         [array[i],array[j]] = [array[j],array[i]];
       }
+      return array;
     }
 
-    window.onload = start;
+    GameCore.init({
+      gameId: 'jigsaw',
+      gameName: 'Jigsaw Puzzles',
+      // Fixed piece count (6) due to asset set; levels tighten time
+      levels: [
+        { level: 1, timeLimit: 45 },
+        { level: 2, timeLimit: 45 },
+        { level: 3, timeLimit: 45 },
+        { level: 4, timeLimit: 45 },
+        { level: 5, timeLimit: 45 }
+      ],
+      handlers: {
+        onStartLevel: function () { start(); },
+        onFailLevel: function () { alert("⏳ Time's up! Try again."); },
+        onNextLevel: function (earnedStars) { if ((earnedStars||0)>0) GameCore.nextLevel(); }
+      }
+    });
   </script>
 </body>
 </html>

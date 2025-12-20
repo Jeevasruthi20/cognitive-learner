@@ -73,69 +73,120 @@
 
   <div id="question-box" class="box">
     <p id="question-text"></p>
+    <p id="q-timer" style="font-weight:bold;color:#d63031;">Time: 45s</p>
     <div id="options"></div>
   </div>
 
   <div id="result-box" class="box">
     <p id="emoji-feedback">🎊</p>
-    <p style="font-size: 22px;">You got <span id="score-text"></span> out of 5!</p>
-    <button onclick="restartQuiz()">🔁 Play Again</button>
+    <p style="font-size: 22px;">You got <span id="score-text"></span></p>
+    <div id="next-buttons"></div>
   </div>
 
   <audio id="correct-sound" src="https://cdn.pixabay.com/audio/2022/10/04/audio_3916365dc3.mp3"></audio>
   <audio id="wrong-sound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2c44e31d15.mp3"></audio>
 
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
   <script>
-    const questions = [
+    const levels = [
       {
-        text: "🌈 What color is the sky on a sunny day?",
-        options: ["Red", "Blue", "Green"],
-        correct: "Blue"
+        level: 1,
+        questions: [
+          { text: "🌈 What color is the sky on a sunny day?", options: ["Red", "Blue", "Green"], correct: "Blue" },
+          { text: "🐱 Which animal says 'meow'?", options: ["Dog", "Cat", "Cow"], correct: "Cat" },
+          { text: "🍎 Which fruit is red and round?", options: ["Banana", "Apple", "Grapes"], correct: "Apple" }
+        ]
       },
       {
-        text: "🐱 Which animal says 'meow'?",
-        options: ["Dog", "Cat", "Cow"],
-        correct: "Cat"
+        level: 2,
+        questions: [
+          { text: "🔢 What number comes after 15?", options: ["14", "16", "17"], correct: "16" },
+          { text: "🍌 Which fruit is yellow and long?", options: ["Apple", "Banana", "Grapes"], correct: "Banana" },
+          { text: "🦁 Which animal is called the King of the Jungle?", options: ["Tiger", "Lion", "Elephant"], correct: "Lion" },
+          { text: "💧 What is H2O commonly called?", options: ["Water", "Milk", "Juice"], correct: "Water" }
+        ]
       },
       {
-        text: "🔢 What number comes after 9?",
-        options: ["8", "10", "11"],
-        correct: "10"
+        level: 3,
+        questions: [
+          { text: "🕷 How many legs does a spider have?", options: ["6", "8", "10"], correct: "8" },
+          { text: "🚗 Which is faster? Car or Bicycle?", options: ["Car", "Bicycle"], correct: "Car" },
+          { text: "🔥 Which is hotter? Fire or Ice?", options: ["Fire", "Ice"], correct: "Fire" },
+          { text: "🦆 Which animal can swim and quack?", options: ["Duck", "Dog", "Goat"], correct: "Duck" },
+          { text: "📚 What do you use to read stories?", options: ["Book", "Pencil", "Chair"], correct: "Book" }
+        ]
       },
       {
-        text: "🍌 Which fruit is yellow and long?",
-        options: ["Apple", "Banana", "Grapes"],
-        correct: "Banana"
+        level: 4,
+        questions: [
+          { text: "🗺 What is the capital of France?", options: ["Rome", "Paris", "Berlin"], correct: "Paris" },
+          { text: "🌋 Which is hotter? Lava or Ice?", options: ["Lava", "Ice"], correct: "Lava" },
+          { text: "⏰ How many hours are in a day?", options: ["12", "24", "48"], correct: "24" },
+          { text: "⚡ What powers a light bulb?", options: ["Electricity", "Water", "Air"], correct: "Electricity" },
+          { text: "🌍 Which planet do we live on?", options: ["Mars", "Earth", "Venus"], correct: "Earth" },
+          { text: "🍯 What do bees make?", options: ["Milk", "Honey", "Jam"], correct: "Honey" }
+        ]
       },
       {
-        text: "🕷️ How many legs does a spider have?",
-        options: ["4", "6", "8"],
-        correct: "8"
+        level: 5,
+        questions: [
+          { text: "🪐 Which planet is known as the Red Planet?", options: ["Mars", "Earth", "Venus"], correct: "Mars" },
+          { text: "📏 How many centimeters are in 1 meter?", options: ["50", "100", "200"], correct: "100" },
+          { text: "🎨 What colors make purple?", options: ["Red + Blue", "Blue + Yellow", "Red + Yellow"], correct: "Red + Blue" },
+          { text: "🧊 Water turns into what when frozen?", options: ["Steam", "Ice", "Snow"], correct: "Ice" },
+          { text: "🦋 Which animal starts as a caterpillar?", options: ["Butterfly", "Bee", "Ant"], correct: "Butterfly" },
+          { text: "🎵 What do we use to listen to music?", options: ["Headphones", "Spoon", "Book"], correct: "Headphones" },
+          { text: "🌞 What is the closest star to Earth?", options: ["Sun", "Moon", "Polaris"], correct: "Sun" }
+        ]
       }
     ];
 
-    let current = 0;
-    let score = 0;
+    let currentLevel = 0;
+    let currentQuestion = 0;
+    let levelScore = 0;
+    let starsEarned = [];
+    let qTimerId = null;
+    const QUESTION_TIME_SEC = 45;
+    let qTimeLeft = QUESTION_TIME_SEC;
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
 
     function startQuiz() {
+      currentLevel = 0;
+      currentQuestion = 0;
+      levelScore = 0;
+      starsEarned = [];
       document.getElementById("start-box").style.display = "none";
       document.getElementById("question-box").style.display = "block";
       showQuestion();
     }
 
     function showQuestion() {
-      const q = questions[current];
-      document.getElementById("question-text").textContent = `Q${current + 1}. ${q.text}`;
+      const q = levels[currentLevel].questions[currentQuestion];
+      document.getElementById("question-text").textContent = `Level ${levels[currentLevel].level} - Q${currentQuestion + 1}: ${q.text}`;
       const optionsDiv = document.getElementById("options");
       optionsDiv.innerHTML = "";
 
-      q.options.forEach(option => {
+      // start per-question timer
+      startQuestionTimer();
+
+      const shuffledOptions = shuffleArray([...q.options]);
+
+      shuffledOptions.forEach(option => {
         const btn = document.createElement("button");
         btn.textContent = option;
         btn.className = "option";
         btn.onclick = () => {
+          stopQuestionTimer();
           if (option === q.correct) {
-            score++;
+            levelScore++;
             playSound("correct");
           } else {
             playSound("wrong");
@@ -146,29 +197,91 @@
       });
     }
 
+    function startQuestionTimer() {
+      stopQuestionTimer();
+      qTimeLeft = QUESTION_TIME_SEC;
+      const el = document.getElementById('q-timer');
+      if (el) el.textContent = `Time: ${qTimeLeft}s`;
+      qTimerId = setInterval(() => {
+        qTimeLeft--;
+        if (el) el.textContent = `Time: ${qTimeLeft}s`;
+        if (qTimeLeft <= 0) {
+          stopQuestionTimer();
+          playSound('wrong');
+          nextQuestion();
+        }
+      }, 1000);
+    }
+
+    function stopQuestionTimer() {
+      if (qTimerId) { clearInterval(qTimerId); qTimerId = null; }
+    }
+
     function nextQuestion() {
-      current++;
-      if (current < questions.length) {
+      currentQuestion++;
+      if (currentQuestion < levels[currentLevel].questions.length) {
         showQuestion();
       } else {
-        endQuiz();
+        endLevel();
       }
     }
 
-    function endQuiz() {
+    function endLevel() {
       document.getElementById("question-box").style.display = "none";
       document.getElementById("result-box").style.display = "block";
-      document.getElementById("score-text").textContent = score;
 
-      const emoji = score === 5 ? "🏆" : score >= 3 ? "😊" : "👍";
-      document.getElementById("emoji-feedback").textContent = emoji;
+      let totalQ = levels[currentLevel].questions.length;
+      let stars = levelScore === totalQ ? 3 : levelScore >= totalQ / 2 ? 2 : (levelScore > 0 ? 1 : 0);
+      starsEarned.push(stars);
 
-      saveGameToUser();
+      document.getElementById("score-text").textContent = `${levelScore} / ${totalQ}`;
+      document.getElementById("emoji-feedback").textContent = stars > 0 ? "⭐".repeat(stars) : "❌";
+      const nextDiv = document.getElementById("next-buttons");
+      nextDiv.innerHTML = "";
+
+      if (currentLevel < levels.length - 1) {
+        if (stars > 0) {
+          const nextBtn = document.createElement("button");
+          nextBtn.textContent = "➡ Next Level";
+          nextBtn.onclick = nextLevel;
+          nextDiv.appendChild(nextBtn);
+        } else {
+          const retryBtn = document.createElement("button");
+          retryBtn.textContent = "🔄 Retry Level";
+          retryBtn.onclick = retryLevel;
+          nextDiv.appendChild(retryBtn);
+        }
+      } else {
+        const totalStars = starsEarned.reduce((a, b) => a + b, 0);
+        nextDiv.innerHTML = `<p>🏆 Game Over! Total Stars: ${totalStars}</p>`;
+        const restartBtn = document.createElement("button");
+        restartBtn.textContent = "🔁 Play Again";
+        restartBtn.onclick = restartQuiz;
+        nextDiv.appendChild(restartBtn);
+      }
+
+      // Save progress for current level
+      try { addGameToUser('Fun Quiz for Kids', { level: levels[currentLevel].level, stars }); } catch (e) {}
+    }
+
+    function nextLevel() {
+      currentLevel++;
+      currentQuestion = 0;
+      levelScore = 0;
+      document.getElementById("result-box").style.display = "none";
+      document.getElementById("question-box").style.display = "block";
+      showQuestion();
+    }
+
+    function retryLevel() {
+      currentQuestion = 0;
+      levelScore = 0;
+      document.getElementById("result-box").style.display = "none";
+      document.getElementById("question-box").style.display = "block";
+      showQuestion();
     }
 
     function restartQuiz() {
-      current = 0;
-      score = 0;
       document.getElementById("result-box").style.display = "none";
       startQuiz();
     }
@@ -176,24 +289,6 @@
     function playSound(type) {
       const sound = document.getElementById(type + "-sound");
       if (sound) sound.play();
-    }
-
-    function saveGameToUser() {
-      const userId = localStorage.getItem('userId');
-      const token = localStorage.getItem('token');
-      if (!userId || !token) return;
-
-      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ gameName: "Fun Reasoning Game" })
-      })
-      .then(res => res.json())
-      .then(data => console.log("Game saved:", data))
-      .catch(err => console.error("Save error:", err));
     }
   </script>
 

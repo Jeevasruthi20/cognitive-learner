@@ -76,99 +76,170 @@
   </div>
   <button id="reset-button">Reset Game</button>
 
+  <!-- Level complete overlay -->
+  <div id="level-complete" style="display:none; margin-top:20px;">
+    <h2 id="lc-title" style="margin:10px 0;">Level 1 Complete</h2>
+    <div id="lc-stars" style="font-size:24px; color:gold; margin:10px 0;">⭐⭐⭐</div>
+    <div>
+      <button id="play-again-btn" style="margin-right:10px;">🔁 Play Again</button>
+      <button id="next-level-btn">➡ Next Level</button>
+    </div>
+  </div>
+
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       const gameContainer = document.getElementById("game-container");
       const resetButton = document.getElementById("reset-button");
+      const overlay = document.getElementById('level-complete');
+      const overlayTitle = document.getElementById('lc-title');
+      const overlayStars = document.getElementById('lc-stars');
+      const playAgainBtn = document.getElementById('play-again-btn');
+      const nextLevelBtn = document.getElementById('next-level-btn');
 
-      const patterns = ["A", "B", "C", "D", "E", "F", "G", "H"];
-      const cards = [...patterns, ...patterns]; // Duplicate patterns
-      let flippedCards = [];
-      let matchedPairs = 0;
-
-      // Shuffle the cards
-      shuffleArray(cards);
-
-      renderCards();
-
-      function renderCards() {
+      function buildCards(pairs) {
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        const letters = alphabet.slice(0, pairs);
+        const deck = shuffle([...letters, ...letters]);
         gameContainer.innerHTML = "";
-        cards.forEach(pattern => {
+        overlay.style.display = 'none';
+        let flipped = [];
+        let matchedPairs = 0;
+        const QUESTION_TIME_SEC = 60;
+        let timeLeft = QUESTION_TIME_SEC;
+        let timerId = null;
+
+        function updateTimer() {
+          let el = document.getElementById('q-timer');
+          if (!el) {
+            el = document.createElement('div');
+            el.id = 'q-timer';
+            el.style.fontWeight = 'bold';
+            el.style.color = '#d63031';
+            el.style.margin = '10px 0';
+            gameContainer.parentNode.insertBefore(el, gameContainer);
+          }
+          el.textContent = `Time: ${timeLeft}s`;
+        }
+
+        function startTimer() {
+          clearInterval(timerId);
+          timeLeft = QUESTION_TIME_SEC;
+          updateTimer();
+          timerId = setInterval(() => {
+            timeLeft--;
+            updateTimer();
+            if (timeLeft <= 0) {
+              clearInterval(timerId);
+              // Let the core fail handler show the retry overlay
+            }
+          }, 1000);
+        }
+
+        startTimer();
+
+        deck.forEach(letter => {
           const card = document.createElement("div");
-          card.classList.add("card");
-          card.dataset.pattern = pattern;
-          card.textContent = pattern;
-          card.addEventListener("click", flipCard);
+          card.className = "card";
+          card.dataset.pattern = letter;
+          card.textContent = letter;
+          card.addEventListener("click", function () {
+            if (flipped.length >= 2 || this.classList.contains("flipped")) return;
+            this.classList.add("flipped");
+            flipped.push(this);
+            if (flipped.length === 2) {
+              setTimeout(() => {
+                const [a, b] = flipped;
+                if (a.dataset.pattern === b.dataset.pattern) {
+                  a.removeEventListener("click", arguments.callee);
+                  b.removeEventListener("click", arguments.callee);
+                  matchedPairs++;
+                  if (matchedPairs === pairs) {
+                    clearInterval(timerId);
+                    GameCore.completeLevel({ matchedPairs });
+                  }
+                } else {
+                  a.classList.remove("flipped");
+                  b.classList.remove("flipped");
+                  GameCore.recordWrongAttempt();
+                }
+                flipped = [];
+              }, 450);
+            }
+          });
           gameContainer.appendChild(card);
         });
       }
 
-      function flipCard() {
-        if (flippedCards.length < 2 && !this.classList.contains("flipped")) {
-          this.classList.add("flipped");
-          flippedCards.push(this);
-
-          if (flippedCards.length === 2) {
-            setTimeout(checkForMatch, 500);
-          }
-        }
-      }
-
-      function checkForMatch() {
-        const [card1, card2] = flippedCards;
-        if (card1.dataset.pattern === card2.dataset.pattern) {
-          card1.removeEventListener("click", flipCard);
-          card2.removeEventListener("click", flipCard);
-          matchedPairs++;
-
-          if (matchedPairs === patterns.length) {
-            setTimeout(() => {
-              alert("🎉 Congratulations! You've matched all the letters!");
-            }, 300);
-          }
-        } else {
-          card1.classList.remove("flipped");
-          card2.classList.remove("flipped");
-        }
-        flippedCards = [];
-      }
-
-      resetButton.addEventListener("click", resetGame);
-
-      function resetGame() {
-        flippedCards = [];
-        matchedPairs = 0;
-        shuffleArray(cards);
-        renderCards();
-      }
-
-      // Fisher-Yates Shuffle
-      function shuffleArray(array) {
+      function shuffle(array) {
         for (let i = array.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [array[i], array[j]] = [array[j], array[i]];
         }
+        return array;
       }
+
+      resetButton.addEventListener("click", function () {
+        GameCore.startLevel(GameCore.getCurrentLevelIndex());
+      });
+
+      function renderStars(count) {
+        const c = Math.max(0, Math.min(3, Number(count || 0)));
+        return '⭐'.repeat(c) + '☆'.repeat(3 - c);
+      }
+
+      function showResultOverlay(stars, levelNum) {
+        overlayTitle.textContent = `Level ${levelNum} Complete`;
+        overlayStars.textContent = renderStars(stars);
+        overlay.style.display = 'block';
+        // Next button allowed only if at least 1 star
+        nextLevelBtn.disabled = !(stars > 0);
+        nextLevelBtn.textContent = stars > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+      }
+
+      playAgainBtn.onclick = function() {
+        overlay.style.display = 'none';
+        GameCore.startLevel(GameCore.getCurrentLevelIndex());
+      };
+      nextLevelBtn.onclick = function() {
+        if (!nextLevelBtn.disabled) {
+          overlay.style.display = 'none';
+          GameCore.nextLevel();
+        }
+      };
+
+      GameCore.init({
+        gameId: "lettermatch",
+        gameName: "Letter Match Game",
+        levels: [
+          { level: 1, pairs: 4, timeLimit: 60 },
+          { level: 2, pairs: 5, timeLimit: 60 },
+          { level: 3, pairs: 6, timeLimit: 60 },
+          { level: 4, pairs: 7, timeLimit: 60 },
+          { level: 5, pairs: 8, timeLimit: 60 }
+        ],
+        handlers: {
+          onStartLevel: function (index, def) {
+            overlay.style.display = 'none';
+            buildCards(def.pairs);
+          },
+          onFailLevel: function () {
+            // Show retry only
+            const levelNum = GameCore.getCurrentLevelIndex() + 1;
+            overlayTitle.textContent = `Time's up — Level ${levelNum}`;
+            overlayStars.textContent = renderStars(0);
+            overlay.style.display = 'block';
+            nextLevelBtn.disabled = true;
+            nextLevelBtn.textContent = '🔒 Earn 1+ star';
+          },
+          onNextLevel: function (earnedStars, levelNum) {
+            try { addGameToUser('Letter Match Game', { level: levelNum, stars: earnedStars }); } catch (e) {}
+            showResultOverlay(earnedStars || 0, levelNum);
+          }
+        }
+      });
     });
-    function addGameToUser(gameName) {
-  const userId = localStorage.getItem('userId');
-  const token = localStorage.getItem('token');
-  if (!userId || !token) return;
-
-  fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ gameName })
-  })
-  .then(res => res.json())
-  .then(data => console.log('Game added:', data))
-  .catch(err => console.error('Error saving game:', err));
-}
-addGameToUser("Letter match Game");
-
   </script>
 
 </body>

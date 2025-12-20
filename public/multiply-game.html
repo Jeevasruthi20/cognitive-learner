@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>✖️ Multiplication Game</title>
+  <title>✖ Multiplication Game</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <style>
     body {
@@ -82,7 +82,7 @@
 </head>
 <body>
 
-  <h1>✖️ Fun Multiplication Game</h1>
+  <h1>✖ Fun Multiplication Game</h1>
 
   <div class="box" id="game-box">
     <div id="question">Loading...</div>
@@ -96,71 +96,33 @@
     ⭐⭐⭐ <br>
     <button onclick="restartGame()">🔁 Play Again</button>
   </div>
-
+  <!-- Level complete overlay -->
+  <div id="level-complete" style="display:none; margin-top:20px;">
+    <h2 id="lc-title" style="margin:10px 0;">Level 1 Complete</h2>
+    <div id="lc-stars" style="font-size:24px; color:gold; margin:10px 0;">⭐⭐⭐</div>
+    <div>
+      <button id="play-again-btn" style="margin-right:10px;">🔁 Play Again</button>
+      <button id="next-level-btn">➡ Next Level</button>
+    </div>
+  </div>
+  <script src="js/game-core.js"></script>
+  <script src="dashboard-utils.js"></script>
   <script>
-    const totalQuestions = 5;
+    let totalQuestions = 5;
     let currentQuestion = 0;
     let score = 0;
+    let operandMax = 9;
+    const QUESTION_TIME_SEC = 45;
+    let qTimeLeft = QUESTION_TIME_SEC;
+    let qTimerId = null;
+    const overlay = document.getElementById('level-complete');
+    const overlayTitle = document.getElementById('lc-title');
+    const overlayStars = document.getElementById('lc-stars');
+    const playAgainBtn = document.getElementById('play-again-btn');
+    const nextLevelBtn = document.getElementById('next-level-btn');
 
     function getRandomInt(max) {
       return Math.floor(Math.random() * max) + 1;
-    }
-
-    function generateQuestion() {
-      const a = getRandomInt(9);
-      const b = getRandomInt(9);
-      const correct = a * b;
-
-      let options = new Set([correct]);
-      while (options.size < 3) {
-        options.add(getRandomInt(81));
-      }
-
-      const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
-
-      document.getElementById("question").textContent = `❓ What is ${a} × ${b} ?`;
-      const optionsDiv = document.getElementById("options");
-      optionsDiv.innerHTML = "";
-
-      shuffled.forEach(opt => {
-        const btn = document.createElement("button");
-        btn.className = "option";
-        btn.textContent = opt;
-        btn.onclick = () => {
-          if (opt === correct) {
-            score++;
-            speak("Yay! That’s right!");
-          } else {
-            speak("Oops! That’s not right.");
-          }
-          currentQuestion++;
-          if (currentQuestion < totalQuestions) {
-            generateQuestion();
-          } else {
-            showResult();
-          }
-        };
-        optionsDiv.appendChild(btn);
-      });
-    }
-
-    function showResult() {
-      document.getElementById("game-box").style.display = "none";
-      const resultText = `You got ${score} out of ${totalQuestions} correct!`;
-      document.getElementById("result").textContent = resultText;
-      document.getElementById("result").style.display = "block";
-      document.getElementById("reward").style.display = "block";
-      speak(resultText + " Great work!");
-      saveGameToUser(); // Optional if using backend
-    }
-
-    function restartGame() {
-      currentQuestion = 0;
-      score = 0;
-      document.getElementById("game-box").style.display = "block";
-      document.getElementById("result").style.display = "none";
-      document.getElementById("reward").style.display = "none";
-      generateQuestion();
     }
 
     function speak(text) {
@@ -168,27 +130,169 @@
       speechSynthesis.speak(msg);
     }
 
-    // Optional: Save to backend
-    function saveGameToUser() {
-      const userId = localStorage.getItem("userId");
-      const token = localStorage.getItem("token");
-      if (!userId || !token) return;
+    function renderQuestion() {
+      const a = getRandomInt(operandMax);
+      const b = getRandomInt(operandMax);
+      const correct = a * b;
 
-      fetch(`http://localhost:5000/api/auth/user/${userId}/game`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({ gameName: "Multiplication Game" })
-      })
-      .then(res => res.json())
-      .then(data => console.log("Game saved:", data))
-      .catch(err => console.error("Error saving game:", err));
+      const opts = new Set([correct]);
+      while (opts.size < 3) {
+        opts.add(getRandomInt(operandMax * operandMax));
+      }
+      const shuffled = Array.from(opts).sort(() => Math.random() - 0.5);
+
+      document.getElementById("question").textContent = `❓ What is ${a} × ${b} ?`;
+      ensureTimerEl();
+      startQuestionTimer();
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+      shuffled.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          stopQuestionTimer();
+          if (opt === correct) {
+            score++;
+            speak("Yay! That’s right!");
+          } else {
+            speak("Oops! That’s not right.");
+            GameCore.recordWrongAttempt();
+          }
+          currentQuestion++;
+          if (currentQuestion < totalQuestions) {
+            renderQuestion();
+          } else {
+            finishLevel();
+          }
+        };
+        optionsDiv.appendChild(btn);
+      });
     }
 
-    // Start game on page load
-    window.onload = generateQuestion;
+    function ensureTimerEl() {
+      if (!document.getElementById('q-timer')) {
+        const el = document.createElement('div');
+        el.id = 'q-timer';
+        el.style.fontWeight = 'bold';
+        el.style.color = '#d63031';
+        el.style.marginBottom = '10px';
+        document.getElementById('game-box').insertBefore(el, document.getElementById('options'));
+      }
+    }
+
+    function startQuestionTimer() {
+      stopQuestionTimer();
+      qTimeLeft = QUESTION_TIME_SEC;
+      updateTimerText();
+      qTimerId = setInterval(() => {
+        qTimeLeft--;
+        updateTimerText();
+        if (qTimeLeft <= 0) {
+          stopQuestionTimer();
+          currentQuestion++;
+          if (currentQuestion < totalQuestions) {
+            renderQuestion();
+          } else {
+            finishLevel();
+          }
+        }
+      }, 1000);
+    }
+
+    function stopQuestionTimer() {
+      if (qTimerId) { clearInterval(qTimerId); qTimerId = null; }
+    }
+
+    function updateTimerText() {
+      const el = document.getElementById('q-timer');
+      if (el) el.textContent = `Time: ${qTimeLeft}s`;
+    }
+
+    function renderStars(count) {
+      const c = Math.max(0, Math.min(3, Number(count || 0)));
+      return '⭐'.repeat(c) + '☆'.repeat(3 - c);
+    }
+
+    function showResultOverlay(stars, levelNum) {
+      overlayTitle.textContent = `Level ${levelNum} Complete`;
+      overlayStars.textContent = renderStars(stars);
+      overlay.style.display = 'block';
+      nextLevelBtn.disabled = !(stars > 0);
+      nextLevelBtn.textContent = stars > 0 ? '➡ Next Level' : '🔒 Earn 1+ star';
+    }
+
+    function finishLevel() {
+      const resultText = `You got ${score} out of ${totalQuestions} correct!`;
+      document.getElementById("result").textContent = resultText;
+      document.getElementById("result").style.display = "block";
+      document.getElementById("reward").style.display = "none";
+      document.getElementById("game-box").style.display = "none";
+      speak(resultText + " Great work!");
+      // stars based on accuracy
+      const accuracy = totalQuestions ? (score / totalQuestions) : 0;
+      const stars = accuracy >= 0.9 ? 3 : accuracy >= 0.7 ? 2 : (accuracy > 0 ? 1 : 0);
+      GameCore.completeLevel({ score, starsOverride: stars });
+    }
+
+    function restartGame() {
+      document.getElementById("game-box").style.display = "block";
+      document.getElementById("result").style.display = "none";
+      document.getElementById("reward").style.display = "none";
+      currentQuestion = 0;
+      score = 0;
+      renderQuestion();
+    }
+
+    GameCore.init({
+      gameId: "multiply",
+      gameName: "Multiplication Game",
+      levels: [
+        { level: 1, operandMax: 5, questions: 5, timeLimit: 45 },
+        { level: 2, operandMax: 7, questions: 6, timeLimit: 45 },
+        { level: 3, operandMax: 9, questions: 7, timeLimit: 45 },
+        { level: 4, operandMax: 12, questions: 8, timeLimit: 45 },
+        { level: 5, operandMax: 15, questions: 10, timeLimit: 45 }
+      ],
+      handlers: {
+        onStartLevel: function (index, def) {
+          operandMax = def.operandMax;
+          totalQuestions = def.questions;
+          currentQuestion = 0;
+          score = 0;
+          document.getElementById("game-box").style.display = "block";
+          document.getElementById("result").style.display = "none";
+          document.getElementById("reward").style.display = "none";
+          overlay.style.display = 'none';
+          renderQuestion();
+        },
+        onFailLevel: function () {
+          // Show retry-only overlay
+          const levelNum = GameCore.getCurrentLevelIndex() + 1;
+          overlayTitle.textContent = `Time's up — Level ${levelNum}`;
+          overlayStars.textContent = renderStars(0);
+          overlay.style.display = 'block';
+          nextLevelBtn.disabled = true;
+          nextLevelBtn.textContent = '🔒 Earn 1+ star';
+        },
+        onNextLevel: function (earnedStars, levelNum) {
+          // Save to backend and trigger dashboard
+          try { addGameToUser("Multiplication Game", { level: levelNum, stars: earnedStars }); } catch (e) {}
+          showResultOverlay(earnedStars || 0, levelNum);
+        }
+      }
+    });
+
+    playAgainBtn.onclick = function() {
+      overlay.style.display = 'none';
+      GameCore.startLevel(GameCore.getCurrentLevelIndex());
+    };
+    nextLevelBtn.onclick = function() {
+      if (!nextLevelBtn.disabled) {
+        overlay.style.display = 'none';
+        GameCore.nextLevel();
+      }
+    };
   </script>
 
 </body>
